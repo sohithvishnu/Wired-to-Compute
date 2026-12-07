@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bar steering test: real vs shuffled fly brain</title>
+<style>
+:root{--bg:#fff;--ink:#222;--mute:#6f6f6a;--line:#ddd;--card:#f7f7f5}
+@media (prefers-color-scheme:dark){:root{--bg:#17171a;--ink:#eee;--mute:#a2a29c;--line:#3a3a3f;--card:#202024}}
+body{margin:0 auto;max-width:1000px;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0}
+.mute{color:var(--mute)}
+.loop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0}
+.loop span{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}
+button,select{font:inherit;padding:4px 12px}#time{flex:1;min-width:160px}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+canvas{max-width:100%;display:block;margin:6px auto}
+.big{font-size:26px;font-weight:600}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+table{border-collapse:collapse;margin-top:8px}td,th{border-bottom:1px solid var(--line);padding:4px 14px;text-align:left}
+</style></head><body>
+<h1>Can the brain keep the bar in front?</h1>
+<div class="mute">A bar drifts around the fly. The simulated brain sees it and must turn to face it.</div>
+<div class="loop"><span>1. Eye sees the bar</span>→<span>2. Signal flows through the fixed wiring</span>→<span>3. Read the output neurons</span>→<span>4. Turn left or right</span>→ repeat</div>
+<div class="mute">Only step 3 is trained. The wiring never changes.</div>
+<div class="controls">
+<button id="play">Pause</button>
+<label>Episode <select id="episode"></select></label>
+<label>Speed <select id="speed"><option value="5">slow</option><option value="15" selected>normal</option><option value="40">fast</option></select></label>
+<input id="time" type="range" min="0" value="0" aria-label="time step">
+<span id="clock" class="mute"></span>
+</div>
+<div class="panels" id="panels"></div>
+<h2 style="margin-top:22px">Where the bar is over time (0° = straight ahead, best)</h2>
+<div id="legend" class="mute"></div>
+<canvas id="chart" width="960" height="260"></canvas>
+<div id="readout" class="mute">Hover over the chart to read values.</div>
+<h2 style="margin-top:22px">Average error over all episodes (lower is better)</h2>
+<table id="table"></table>
+<p class="mute"><b>Preliminary.</b> One shuffled sample, one noise level (0.00001). With no noise the real brain scores 18°, with noise 0.001 it scores 55°. The shuffled brain (N1) keeps every neuron's number of connections but changes who they connect to. These are recordings of our simulation, not a live model.</p>
+<script>
+const D = /*DATA*/;
+const names = Object.keys(D.tracks);
+const colour = {"Real fly brain":"#2a78d6","Shuffled brain (N1)":"#eb6834","Perfect controller":"#8a8a86","No steering":"#8a8a86"};
+const shown = ["Real fly brain","Shuffled brain (N1)","Perfect controller"];
+const steps = D.velocity.length, count = D.velocity[0].length;
+const $ = id => document.getElementById(id);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
+let ep = D.typical, t = 0, playing = true, hover = null, last = 0;
+
+for (let i = 0; i < count; i++) $("episode").add(new Option((i + 1) + (i === D.typical ? " (typical)" : ""), i));
+$("episode").value = ep; $("time").max = steps - 1;
+$("panels").innerHTML = shown.map((n, i) => `<div class="panel">
+ <h2><span class="key" style="background:${colour[n]}"></span>${n}</h2>
+ <canvas id="top${i}" width="230" height="230"></canvas>
+ <div class="mute">What the fly sees (left ← front → right)</div>
+ <canvas id="eye${i}" width="230" height="34"></canvas>
+ <div id="turn${i}"></div>
+ <div class="big" id="err${i}"></div><div class="mute">off target right now</div></div>`).join("");
+$("legend").innerHTML = shown.map(n => `<span class="key" style="background:${colour[n]}"></span>${n}&nbsp;&nbsp;&nbsp;`).join("");
+$("table").innerHTML = "<tr><th>Who is steering</th><th>Average error</th></tr>" + names.map(n => {
+  const all = D.tracks[n].flat(); return `<tr><td>${n}</td><td>${(all.reduce((s, a) => s + Math.abs(a), 0) / all.length).toFixed(0)}°</td></tr>`; }).join("");
+
+function drawTop(c, angle, col) {
+  const g = c.getContext("2d"), m = 115, r = 90, a = angle * Math.PI / 180;
+  g.clearRect(0, 0, 230, 230);
+  g.strokeStyle = css("--line"); g.lineWidth = 1.5;
+  g.beginPath(); g.arc(m, m, r, 0, 7); g.stroke();
+  g.setLineDash([4, 4]); g.beginPath(); g.moveTo(m, m); g.lineTo(m, m - r); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = col; g.lineWidth = 10; g.lineCap = "round";
+  g.beginPath(); g.moveTo(m + Math.sin(a) * (r - 18), m - Math.cos(a) * (r - 18));
+  g.lineTo(m + Math.sin(a) * (r + 6), m - Math.cos(a) * (r + 6)); g.stroke();
+  g.fillStyle = css("--ink");              // the fly, facing up
+  g.beginPath(); g.ellipse(m, m, 8, 15, 0, 0, 7); g.fill();
+  g.globalAlpha = .35;
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(m + s * 12, m + 4, 6, 15, -s * .5, 0, 7); g.fill(); }
+  g.globalAlpha = 1; g.fillStyle = css("--mute"); g.textAlign = "center"; g.font = "12px system-ui";
+  g.fillText("front", m, 14); g.fillText("back", m, 226);
+}
+function drawEye(c, angle) {
+  const g = c.getContext("2d");
+  g.fillStyle = "#111"; g.fillRect(0, 0, 230, 34);
+  g.fillStyle = "#555";                    // behind the fly: no eye looks there
+  g.fillRect(0, 0, 30 / 360 * 230, 34); g.fillRect(230 - 30 / 360 * 230, 0, 30 / 360 * 230, 34);
+  g.fillStyle = "#fff"; g.fillRect((angle + 175) / 360 * 230, 0, 10 / 360 * 230, 34);
+  g.fillStyle = "#888"; g.fillRect(115, 0, 1, 34);
+}
+function drawChart() {
+  const c = $("chart"), g = c.getContext("2d"), x = i => 40 + i / (steps - 1) * 910, y = a => 125 - a / 180 * 115;
+  g.clearRect(0, 0, 960, 260); g.font = "12px system-ui"; g.textAlign = "right";
+  for (const v of [-180, -90, 0, 90, 180]) {
+    g.fillStyle = css("--mute"); g.fillText(v + "°", 34, y(v) + 4);
+    g.fillStyle = css("--line"); g.fillRect(40, y(v), 910, v ? 1 : 2);
+  }
+  g.textAlign = "center"; g.fillStyle = css("--mute"); g.fillText("time →  (above 0 = bar to the right)", 495, 256);
+  for (const n of shown) {
+    g.strokeStyle = colour[n]; g.lineWidth = 2; g.beginPath();
+    D.tracks[n].forEach((row, i) => {
+      const a = row[ep];
+      i && Math.abs(a - D.tracks[n][i - 1][ep]) < 180 ? g.lineTo(x(i), y(a)) : g.moveTo(x(i), y(a));
+    });
+    g.stroke();
+  }
+  g.fillStyle = css("--ink"); g.fillRect(x(hover ?? t), 10, 1, 230);
+}
+function draw() {
+  shown.forEach((n, i) => {
+    const a = D.tracks[n][t][ep];
+    drawTop($("top" + i), a, colour[n]); drawEye($("eye" + i), a);
+    $("err" + i).textContent = Math.abs(a).toFixed(0) + "°";
+    let turn = 0;
+    if (t + 1 < steps) turn = wrap(a + D.velocity[t + 1][ep] - D.tracks[n][t + 1][ep]);
+    $("turn" + i).textContent = Math.abs(turn) < 0.5 ? "holding" : (turn > 0 ? "turning right " : "turning left ") + "▮".repeat(Math.ceil(Math.abs(turn) / 2));
+  });
+  $("time").value = t; $("clock").textContent = `step ${t + 1} / ${steps}`;
+  drawChart();
+}
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
+$("episode").onchange = e => { ep = +e.target.value; t = 0; draw(); };
+$("time").oninput = e => { t = +e.target.value; draw(); };
+$("chart").onmousemove = e => {
+  const r = e.target.getBoundingClientRect();
+  hover = Math.max(0, Math.min(steps - 1, Math.round(((e.clientX - r.left) / r.width * 960 - 40) / 910 * (steps - 1))));
+  $("readout").textContent = `step ${hover + 1}: ` + shown.map(n => `${n} ${D.tracks[n][hover][ep].toFixed(0)}°`).join("  |  ");
+  drawChart();
+};
+$("chart").onmouseleave = () => { hover = null; drawChart(); };
+function tick(now) {
+  if (playing && now - last > 1000 / +$("speed").value) { last = now; t = (t + 1) % steps; draw(); }
+  requestAnimationFrame(tick);
+}
+draw(); requestAnimationFrame(tick);
+</script></body></html>

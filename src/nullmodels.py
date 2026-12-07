@@ -1,0 +1,99 @@
+"""D4: the null-model ladder. Samples are regenerated from seeds, never stored.
+
+N0 Erdos-Renyi: neurons and link count; weights and signs reshuffled.
+N1 in- and out-degrees; weights and signs reshuffled over links.
+N2 N1, but every link keeps its sender, weight and sign (Dale's law).
+N3 N2, rewiring only among links with the same (sender, receiver) region pair.
+N4 real wiring and weights; which neurons are excitatory/inhibitory shuffled.
+
+N1 and N2 have the same topology distribution; they differ in weights and signs.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from networks import Network
+
+
+def _bad(pre, post, n):
+    """Self-loops, and every copy of a duplicated link after the first."""
+    key = pre.astype(np.int64) * n + post
+    order = np.argsort(key, kind="stable")
+    bad = pre == post
+    bad[order[1:][key[order[1:]] == key[order[:-1]]]] = True
+    return bad
+
+
+def rewire(pre, post, group, n, rng, rounds=200):
+    """Permute receivers within each group, keeping the graph simple.
+
+    Exactly preserves in- and out-degrees. Groups that cannot be made simple
+    keep their original links. Expects an input without self-loops.
+    """
+    order = np.argsort(group, kind="stable")
+    start = np.searchsorted(group[order], group[order], "left")
+    size = np.searchsorted(group[order], group[order], "right") - start
+    slot = np.empty(len(order), np.int64)
+    slot[order] = np.arange(len(order))
+
+    new = post.copy()
+    new[order] = post[np.lexsort((rng.random(len(post)), group))]
+    for _ in range(rounds):
+        bad = np.flatnonzero(_bad(pre, new, n))
+        if not len(bad):
+            return new
+        at = slot[bad]
+        partner = order[start[at] + rng.integers(0, size[at])]
+        for i, j in zip(bad, partner):  # one at a time keeps it a permutation
+            new[i], new[j] = new[j], new[i]
+    stuck = np.isin(group, group[_bad(pre, new, n)])
+    new[stuck] = post[stuck]
+    return new
+
+
+def _random_links(n, m, rng):
+    key = np.empty(0, np.int64)
+    while len(key) < m:
+        a, b = rng.integers(0, n, (2, int((m - len(key)) * 1.05) + 10))
+        key = np.unique(np.concatenate([key, a[a != b] * n + b[a != b]]))
+    key = rng.choice(key, m, replace=False)
+    return key // n, key % n
+
+
+def sample(net: Network, family: str, seed: int) -> Network:
+    """One null network. `net` must have no self-loops (see `simple`)."""
+    rng = np.random.default_rng(seed)
+    e = net.edges
+    pre, post = e.pre.to_numpy(), e.post.to_numpy()
+    weight, sign = e.weight.to_numpy(), e.sign.to_numpy()
+
+    if family == "N0":
+        pre, post = _random_links(net.n, len(e), rng)
+    elif family in ("N1", "N2"):
+        post = rewire(pre, post, np.zeros(len(e), np.int64), net.n, rng)
+    elif family == "N3":
+        region = pd.factorize(net.nodes.region)[0]
+        group = region[pre] * (region.max() + 1) + region[post]
+        post = rewire(pre, post, group, net.n, rng)
+    elif family == "N4":
+        node_sign = np.zeros(net.n, np.int8)
+        node_sign[pre] = sign
+        # shuffle among senders with a sign; modulatory ones stay at 0
+        signed = np.flatnonzero(node_sign)
+        node_sign[signed] = rng.permutation(node_sign[signed])
+        sign = node_sign[pre]
+    else:
+        raise ValueError(family)
+
+    if family in ("N0", "N1"):
+        weight, sign = rng.permutation(weight), rng.permutation(sign)
+    return Network(net.nodes, pd.DataFrame(
+        {"pre": pre, "post": post, "weight": weight, "sign": sign}))
+
+
+def simple(net: Network) -> Network:
+    """Drop self-loops."""
+    return Network(net.nodes, net.edges[net.edges.pre != net.edges.post]
+                   .reset_index(drop=True))
