@@ -1,8 +1,8 @@
 """Figures for the checkpoint talk.
 
-    .venv/bin/python experiments/visuals.py [findings|animation|html]
+    .venv/bin/python experiments/visuals.py [findings|animation|html|pong_animation]
 
-The animation is preliminary: one sample per shuffle, one noise level.
+The animations are preliminary: one sample per shuffle, one noise level.
 """
 
 import json
@@ -16,7 +16,8 @@ import pandas as pd
 from matplotlib.animation import FuncAnimation, PillowWriter
 
 import wp2
-from wp2 import ROOT, TEST, bar
+from wp2 import ROOT, TASKS, bar
+from tasks import pong
 
 REAL, N1, N3, GREY, INK = "#2a78d6", "#eb6834", "#1baf7a", "#8a8a86", "#222222"
 FIG = ROOT / "figures"
@@ -65,7 +66,8 @@ def trajectories():
     """Bar angle over one test episode for each controller."""
     net, eye, outputs = wp2.setup()
     wp2.NOISE = NOISE
-    start, velocity = wp2.episodes(TEST)
+    spec = TASKS["bar"].episodes("test")
+    start, velocity = spec["start"], spec["velocity"]
 
     def run(policy, brain):
         angle, track = start.copy(), []
@@ -79,7 +81,7 @@ def trajectories():
     tracks = {"Perfect controller": run(lambda s, a: bar.ideal(a), None)}
     for name, family in (("Shuffled brain (N1)", "N1"), ("Real fly brain", "real")):
         w = wp2.normalise((net if family == "real" else wp2.sample(net, family, 0)).matrix())
-        tried = [(*wp2.fit_and_validate(w, outputs, rho), rho) for rho in (0.25, 0.5, 1, 2, 3)]
+        tried = [(*wp2.fit_and_validate(TASKS["bar"], w, outputs, rho), rho) for rho in (0.25, 0.5, 1, 2, 3)]
         _, _, readout, brain, rho = min(tried, key=lambda t: t[0])
         tracks[name] = run(lambda s, a: readout.predict(s), brain(len(start), 4))
         print(name, "rho", rho, "mean error", np.abs(tracks[name]).mean(), flush=True)
@@ -129,12 +131,118 @@ def html():
     """Interactive replay of every test episode."""
     tracks = trajectories()
     per_episode = np.abs(tracks["Real fly brain"]).mean(axis=0)
-    velocity = wp2.episodes(TEST)[1][bar.BURN_IN:]
+    velocity = TASKS["bar"].episodes("test")["velocity"][bar.BURN_IN:]
     data = {"tracks": {n: np.round(t, 1).tolist() for n, t in tracks.items()},
             "velocity": np.round(velocity, 2).tolist(),
             "typical": int(np.argsort(per_episode)[len(per_episode) // 2])}
     page = (ROOT / "experiments" / "bar_test_template.html").read_text()
     (FIG / "bar_test.html").write_text(page.replace("/*DATA*/", json.dumps(data)))
+
+
+# ------------------------------------------------------------------ Pong
+
+# Best rho per network and level from the first sweep (9 Dec, one N1 sample).
+PONG_RHO = {("real", False): 2, ("N1", False): 0.5, ("real", True): 0.5, ("N1", True): 0.5}
+EYE = "#6b4fbb"
+
+
+def pong_play(task, brain, policy):
+    """Replay `task`'s test episodes, recording ball, paddle and score."""
+    _, eye, _ = wp2.setup()
+    spec = task.episodes("test")
+    game = pong.Game(spec, task.options["hidden"])
+    keys = ("bx", "by", "px", "returned", "missed")
+    track = {k: [] for k in keys}
+    for t in range(len(spec["kick"])):
+        seen = brain.step(game.screens(eye)) if brain is not None else None
+        action = policy(seen, game) if t >= bar.BURN_IN else 0.0
+        game.advance(t, action, score=t >= bar.BURN_IN)
+        for k in keys:
+            track[k].append(getattr(game, k).copy())
+    return {k: np.array(v)[bar.BURN_IN:] for k, v in track.items()}
+
+
+def pong_games(hidden):
+    task = TASKS["pong_hidden" if hidden else "pong"]
+    net, eye, outputs = wp2.setup()
+    games = {"Perfect controller": pong_play(task, None, pong.ideal_policy)}
+    _, _, readout, brain = wp2.fit_and_validate(task, None, eye.index, 0, from_input=True)
+    games["Eye only (no brain)"] = pong_play(
+        task, brain(task.test[0], wp2.SEEDS["test_brain"]), lambda s, g: readout.predict(s))
+    for name, family in (("Shuffled brain (N1)", "N1"), ("Real fly brain", "real")):
+        rho = PONG_RHO[(family, hidden)]
+        _, _, readout, brain = wp2.fit_and_validate(task, wp2.weights(family, 0), outputs, rho)
+        games[name] = pong_play(task, brain(task.test[0], wp2.SEEDS["test_brain"]),
+                                lambda s, g: readout.predict(s))
+        print("pong", "hidden" if hidden else "visible", name, "rho", rho, flush=True)
+    games["No steering"] = pong_play(task, None, lambda s, g: 0.0)
+    return games
+
+
+def pong_animation():
+    rows = {False: pong_games(False), True: pong_games(True)}
+    colours = [GREY, EYE, N1, REAL, GREY]
+    names = list(rows[False])
+    # a typical episode for the real brain (median share returned, visible level)
+    real = rows[False]["Real fly brain"]
+    share = real["returned"][-1] / np.maximum(real["returned"][-1] + real["missed"][-1], 1)
+    k = int(np.argsort(share)[len(share) // 2])
+
+    figure, axes = plt.subplots(2, len(names), figsize=(16, 7.4))
+    artists = []
+    for r, hidden in enumerate((False, True)):
+        for c, (name, colour) in enumerate(zip(names, colours)):
+            g = rows[hidden][name]
+            returned, missed = g["returned"][-1], g["missed"][-1]
+            mean = (returned / np.maximum(returned + missed, 1)).mean()
+            axis = axes[r, c]
+            axis.set(xlim=(-pong.AZIMUTH - 5, pong.AZIMUTH + 5),
+                     ylim=(pong.BOTTOM - 12, pong.TOP + 5), xticks=[], yticks=[])
+            for side in ("left", "bottom"):
+                axis.spines[side].set_visible(False)
+            axis.add_patch(plt.Rectangle((-pong.AZIMUTH, pong.BOTTOM), 2 * pong.AZIMUTH,
+                                         pong.TOP - pong.BOTTOM, fill=False, color=GREY, lw=1))
+            if hidden:
+                low, high = (pong.BOTTOM + (pong.TOP - pong.BOTTOM) * h for h in pong.HIDDEN)
+                axis.add_patch(plt.Rectangle((-pong.AZIMUTH, low), 2 * pong.AZIMUTH, high - low,
+                                             color="#d9d9d6", lw=0))
+                axis.text(0, (low + high) / 2, "ball hidden here", ha="center", va="center",
+                          color=GREY, fontsize=8)
+            title = f"{name}\nreturned {mean:.0%} on average" if r == 0 else f"returned {mean:.0%}"
+            axis.set_title(title, color=INK, fontsize=10)
+            paddle, = axis.plot([], [], color=colour, lw=6, solid_capstyle="butt")
+            ball, = axis.plot([], [], "o", color=INK, markersize=9)
+            count = axis.text(0, pong.BOTTOM - 8, "", ha="center", color=INK, fontsize=9)
+            artists.append((hidden, g, paddle, ball, count))
+    axes[0, 0].set_ylabel("Ball always visible", fontsize=11, fontweight="bold")
+    axes[1, 0].set_ylabel("Ball hidden mid-flight\n(needs memory)", fontsize=11,
+                          fontweight="bold")
+    figure.suptitle("Pong: move the paddle to return the ball", fontweight="bold")
+    figure.text(0.5, 0.015, "One typical episode, the same balls for every controller. "
+                "Preliminary: one shuffle sample, rho from a first sweep. "
+                "Averages are over 40 episodes.", ha="center", color=GREY)
+    figure.subplots_adjust(top=0.86, bottom=0.06, left=0.05, right=0.99, wspace=0.08, hspace=0.3)
+
+    def draw(t):
+        out = []
+        for hidden, g, paddle, ball, count in artists:
+            px = pong.AZIMUTH * g["px"][t, k]
+            paddle.set_data([px - pong.AZIMUTH * pong.PADDLE, px + pong.AZIMUTH * pong.PADDLE],
+                            [pong.BOTTOM, pong.BOTTOM])
+            by = g["by"][t, k]
+            ball.set_data([pong.AZIMUTH * g["bx"][t, k]],
+                          [pong.BOTTOM + (pong.TOP - pong.BOTTOM) * by])
+            # the brain cannot see the ball in the band: draw it faint there
+            ball.set_alpha(0.25 if hidden and pong.HIDDEN[0] < by < pong.HIDDEN[1] else 1)
+            count.set_text(f"returned {g['returned'][t, k]:.0f}   missed {g['missed'][t, k]:.0f}")
+            out += [paddle, ball, count]
+        return out
+
+    steps = len(artists[0][1]["px"])
+    FuncAnimation(figure, draw, frames=range(steps)).save(
+        FIG / "pong_test.gif", writer=PillowWriter(fps=20), dpi=80)
+    draw(steps // 2)
+    figure.savefig(FIG / "pong_test_still.png", dpi=110)
 
 
 if __name__ == "__main__":
