@@ -103,3 +103,37 @@ def test_ideal_controller_keeps_the_bar_in_front():
     still = bar.closed_loop(None, eye, start, velocity, lambda s, a: np.zeros(20))
     good = bar.closed_loop(None, eye, start, velocity, lambda s, a: bar.ideal(a))
     assert good.mean() < 20 < 40 < still.mean()
+
+
+def test_ridge_path_matches_direct_solution():
+    from reservoir import ridge_path
+    rng = np.random.default_rng(1)
+    x = rng.standard_normal((50, 300)).astype(np.float32)
+    y = rng.standard_normal(50)
+    z = (x - x.mean(0)) / x.std(0)
+    for penalty, r in zip((1.0, 100.0), ridge_path(x, y, (1.0, 100.0), chunk=64)):
+        dual = np.linalg.solve(z @ z.T + penalty * np.eye(50), y - y.mean())
+        assert np.allclose(r.weight, z.T @ dual, atol=1e-3)
+
+
+def test_pong_ideal_controller_returns_the_ball():
+    from types import SimpleNamespace
+    from tasks import pong
+    eye = SimpleNamespace(azimuth=np.arange(-177.5, 180, 5), elevation=np.arange(-57.5, 75, 5))
+    spec = pong.episodes(30, 400, 0)
+    for hidden in (False, True):
+        good = pong.run(None, eye, spec, pong.ideal_policy, hidden=hidden)
+        still = pong.run(None, eye, spec, lambda s, g: 0.0, hidden=hidden)
+        assert good["score"].mean() > 0.95 and still["score"].mean() < 0.4
+        assert good["landings"].min() >= 4
+
+
+def test_pong_hides_the_ball_in_the_band():
+    from types import SimpleNamespace
+    from tasks import pong
+    eye = SimpleNamespace(azimuth=np.arange(-177.5, 180, 5), elevation=np.arange(-57.5, 75, 5))
+    spec = pong.episodes(2, 10, 0)
+    shown, hidden = pong.Game(spec, False), pong.Game(spec, True)
+    for g in (shown, hidden):
+        g.by[:] = 0.35
+    assert shown.screens(eye).sum() > hidden.screens(eye).sum()

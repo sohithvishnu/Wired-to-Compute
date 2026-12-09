@@ -43,14 +43,48 @@ class Readout:
     """Ridge regression on standardised features, solved in the dual."""
 
     def fit(self, x: np.ndarray, y: np.ndarray, penalty: float = 1.0):
-        x = np.asarray(x, np.float64)
-        self.mean, self.std = x.mean(axis=0), x.std(axis=0)
-        self.std[self.std < 1e-12] = np.inf  # silent neurons get no weight
-        z = (x - self.mean) / self.std
-        self.offset = y.mean()
-        dual = np.linalg.solve(z @ z.T + penalty * np.eye(len(z)), y - self.offset)
-        self.weight = z.T @ dual
+        fitted = ridge_path(np.array(x, np.float64), y, [penalty], inplace=True)[0]
+        self.__dict__.update(fitted.__dict__)
         return self
 
     def predict(self, x: np.ndarray) -> np.ndarray:
         return (x - self.mean) / self.std @ self.weight + self.offset
+
+
+def ridge_path(x: np.ndarray, y: np.ndarray, penalties, inplace: bool = False,
+               chunk: int = 8192) -> list[Readout]:
+    """One readout per ridge penalty, from a single eigendecomposition.
+
+    Works column block by column block, so a readout from all ~125k neurons
+    needs no second copy of `x`. With `inplace=True`, `x` is overwritten by
+    its standardised version.
+    """
+    z = x if inplace else x.copy()
+    rows, features = z.shape
+    mean = np.empty(features, z.dtype)
+    std = np.empty(features, z.dtype)
+    gram = np.zeros((rows, rows))
+    for c in range(0, features, chunk):
+        block = z[:, c:c + chunk]
+        m = block.mean(axis=0, dtype=np.float64)
+        s = block.std(axis=0, dtype=np.float64)
+        s[s < 1e-12] = np.inf  # silent neurons get no weight
+        block -= m.astype(z.dtype)
+        block /= s.astype(z.dtype)
+        mean[c:c + chunk], std[c:c + chunk] = m, s
+        gram += block @ block.T
+
+    values, vectors = np.linalg.eigh(gram)
+    values = np.clip(values, 0, None)
+    offset = y.mean()
+    projected = vectors.T @ (y - offset)
+    duals = np.stack([vectors @ (projected / (values + p)) for p in penalties], axis=1)
+    weights = z.T @ duals.astype(z.dtype)  # features x penalties
+
+    readouts = []
+    for k in range(len(penalties)):
+        r = Readout()
+        r.mean, r.std, r.offset = mean, std, offset
+        r.weight = np.ascontiguousarray(weights[:, k])
+        readouts.append(r)
+    return readouts
