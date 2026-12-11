@@ -137,3 +137,15 @@ def test_pong_hides_the_ball_in_the_band():
     for g in (shown, hidden):
         g.by[:] = 0.35
     assert shown.screens(eye).sum() > hidden.screens(eye).sum()
+
+
+def test_crawford_howell_matches_hand_computation():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
+    from scipy import stats
+    from wp2 import crawford_howell
+    controls = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    t, df, p = crawford_howell(10.0, controls)
+    expected = (10 - 3) / (controls.std(ddof=1) * np.sqrt(1.2))
+    assert np.isclose(t, expected) and df == 4
+    assert np.isclose(p, 2 * stats.t.sf(expected, 4))
+    assert np.isclose(crawford_howell(3.0, controls)[2], 1.0)

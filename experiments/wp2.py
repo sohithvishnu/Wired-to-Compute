@@ -239,6 +239,23 @@ def bootstrap(values, rng, n=10_000):
     return np.quantile(means, [0.025, 0.975])
 
 
+def crawford_howell(case, controls):
+    """Two-sided test of one case against a small control sample.
+
+    Crawford and Howell (1998): t = (case - mean) / (sd * sqrt(1 + 1/n)) with
+    n - 1 degrees of freedom. It treats the case as one more draw from the
+    controls' normal distribution, so it is valid for small n, unlike a plain
+    z-score. Returns (t, degrees of freedom, p).
+    """
+    from scipy import stats
+    x = np.asarray(controls, float)
+    n = len(x)
+    if n < 2 or x.std(ddof=1) == 0:
+        return np.nan, np.nan, np.nan
+    t = (case - x.mean()) / (x.std(ddof=1) * np.sqrt(1 + 1 / n))
+    return t, n - 1, 2 * stats.t.sf(abs(t), n - 1)
+
+
 def holm(p):
     p = np.asarray(p, float)
     order = np.argsort(p)
@@ -252,9 +269,16 @@ def report():
     """results/wp2_summary.csv: real network against each null family.
 
     The real network is one network, so it is compared with the spread of the
-    null networks: an empirical two-sided p-value (rank of the real score
-    among the null scores), Holm-corrected within each task and readout. The
-    95% intervals are bootstrapped over episodes (real) or networks (nulls).
+    null networks in two ways, each Holm-corrected over the five families
+    within a task and readout:
+
+    * p_rank: empirical two-sided p from the rank of the real score among the
+      null scores. Assumption-free, but with n nulls it cannot go below
+      2 / (n + 1) (0.18 for n = 10).
+    * p_t: Crawford-Howell t-test, which assumes the null scores are roughly
+      normal and can therefore reach small p-values with few nulls.
+
+    The 95% intervals are bootstrapped over episodes (real) or networks (nulls).
     """
     data = pd.read_csv(OUT / "wp2_tasks.csv")
     episodes = [c for c in data.columns if c.startswith("ep")]
@@ -272,14 +296,18 @@ def report():
             x = group.test_score.to_numpy()
             low, high = bootstrap(x, rng)
             p = (1 + min((x >= truth).sum(), (x <= truth).sum())) / (1 + len(x))
+            t, df, p_t = crawford_howell(truth, x)
             rows.append({"task": task, "readout": source, "family": family,
                          "networks": len(x), "mean": x.mean(), "ci_low": low,
                          "ci_high": high, "real_minus_null": truth - x.mean(),
                          "z": (truth - x.mean()) / x.std(ddof=1) if len(x) > 1 else np.nan,
-                         "p_two_sided": min(1, 2 * p)})
+                         "t": t, "df": df, "p_t": p_t, "p_rank": min(1, 2 * p)})
     summary = pd.DataFrame(rows)
-    tested = summary.p_two_sided.notna()
-    summary.loc[tested, "p_holm"] = summary[tested].groupby(["task", "readout"]).p_two_sided.transform(holm)
+    groups = ["task", "readout"]
+    for column in ("p_t", "p_rank"):
+        tested = summary[column].notna()
+        summary.loc[tested, f"{column}_holm"] = (
+            summary[tested].groupby(groups)[column].transform(holm))
 
     eye = data[data.family == "eye_only"].set_index("task").test_score.rename("eye_only")
     ref = pd.read_csv(OUT / "wp2_reference.csv").pivot(index="task", columns="controller",
