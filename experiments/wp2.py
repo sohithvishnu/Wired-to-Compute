@@ -265,7 +265,7 @@ def holm(p):
     return out
 
 
-def report():
+def report(tasks_file="wp2_tasks.csv", summary_file="wp2_summary.csv"):
     """results/wp2_summary.csv: real network against each null family.
 
     The real network is one network, so it is compared with the spread of the
@@ -280,7 +280,7 @@ def report():
 
     The 95% intervals are bootstrapped over episodes (real) or networks (nulls).
     """
-    data = pd.read_csv(OUT / "wp2_tasks.csv")
+    data = pd.read_csv(OUT / tasks_file)
     episodes = [c for c in data.columns if c.startswith("ep")]
     rng = np.random.default_rng(0)
     rows = []
@@ -313,7 +313,7 @@ def report():
     ref = pd.read_csv(OUT / "wp2_reference.csv").pivot(index="task", columns="controller",
                                                        values="test_score")
     summary = summary.join(eye, on="task").join(ref, on="task")
-    summary.to_csv(OUT / "wp2_summary.csv", index=False)
+    summary.to_csv(OUT / summary_file, index=False)
     with pd.option_context("display.width", 200, "display.precision", 3):
         print(summary.to_string(index=False))
 
