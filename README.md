@@ -54,6 +54,31 @@ Readouts: `descending` (the 1,256 descending neurons; the main readout),
 how much the network *holds* versus what it *delivers* to its outputs, H4),
 and `eye` (the eye's drive with no brain).
 
+## Visuals
+
+    .venv/bin/python experiments/visuals.py pong_html
+
+Builds `figures/pong_test.html`: an interactive replay of the real fly
+brain, a shuffled brain (N1), the eye alone, and the perfect controller
+playing Pong, both with the ball always visible and with it hidden
+mid-flight. Open the file directly in a browser. `pong_animation` makes
+the static `figures/pong_test.gif` comparison instead; `animation`/`html`
+are the equivalent bar-task replays. Needs the FlyWire data
+(`data/download.py flywire`) and `results/wp2_tasks.csv`, which holds the rho
+chosen for each network.
+
+    .venv/bin/python experiments/explainer.py
+
+Builds `figures/explainer.html`, a plain-language page about the whole
+project. Its charts read `results/`; numbers in the text are typed by hand.
+
+## C1 (lesions), first version
+
+`src/lesions.py` removes neurons by strategy (random, hub, bridge, region,
+excitatory, inhibitory). Do not use it for experiments: removing neurons
+renumbers the outputs, and normalising afterwards hides the damage. The
+experiments use `src/damage.py`, which silences neurons in place.
+
 ## Decision: setting rho (departs from the proposal; used in WP2)
 
 The input-normalised matrix has spectral radius exactly 1 because of small
@@ -83,6 +108,7 @@ worker needs about 1 GB of memory (2.2 GB for the memory task).
 | `wp3_theory.py` | Percolation formula, driver neurons, other senses, lost synapses |
 | `wp3_damage.py` | Which neurons does steering depend on, and which measure predicts it? |
 | `wp3_rescue.py` | Can a second injury repair the first? |
+| `wp4_spiking.py` | Do the damage predictors also work in a published spiking model? |
 | `wp4_innate.py` | What does the wiring do without any training? |
 | `wp4_biology.py` | Escape direction and motion detectors, against known biology |
 | `wp4_speeds.py` | The same motion detectors with the measured speeds of their inputs |

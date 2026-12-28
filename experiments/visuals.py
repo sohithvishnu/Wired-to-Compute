@@ -1,6 +1,6 @@
 """Figures for the checkpoint talk.
 
-    .venv/bin/python experiments/visuals.py [findings|animation|html|pong_animation]
+    .venv/bin/python experiments/visuals.py [findings|animation|html|pong_animation|pong_html]
 
 The animations are preliminary: one sample per shuffle, one noise level.
 """
@@ -141,8 +141,14 @@ def html():
 
 # ------------------------------------------------------------------ Pong
 
-# Best rho per network and level from the first sweep (9 Dec, one N1 sample).
-PONG_RHO = {("real", False): 2, ("N1", False): 0.5, ("real", True): 0.5, ("N1", True): 0.5}
+def pong_rho(family, hidden, seed=0):
+    """The rho that the WP2 validation sweep chose for this network and game."""
+    t = pd.read_csv(ROOT / "results" / "wp2_tasks.csv")
+    chosen = t[(t.task == ("pong_hidden" if hidden else "pong")) & (t.family == family)
+               & (t.seed == seed) & (t.readout == "descending")]
+    return float(chosen.rho.item())
+
+
 EYE = "#6b4fbb"
 
 
@@ -170,7 +176,7 @@ def pong_games(hidden):
     games["Eye only (no brain)"] = pong_play(
         task, brain(task.test[0], wp2.SEEDS["test_brain"]), lambda s, g: readout.predict(s))
     for name, family in (("Shuffled brain (N1)", "N1"), ("Real fly brain", "real")):
-        rho = PONG_RHO[(family, hidden)]
+        rho = pong_rho(family, hidden)
         _, _, readout, brain = wp2.fit_and_validate(task, wp2.weights(family, 0), outputs, rho)
         games[name] = pong_play(task, brain(task.test[0], wp2.SEEDS["test_brain"]),
                                 lambda s, g: readout.predict(s))
@@ -243,6 +249,32 @@ def pong_animation():
         FIG / "pong_test.gif", writer=PillowWriter(fps=20), dpi=80)
     draw(steps // 2)
     figure.savefig(FIG / "pong_test_still.png", dpi=110)
+
+
+def pong_html():
+    """Interactive replay of every test episode, ball always visible and
+    hidden mid-flight, for the controllers shown in `pong_animation`."""
+    shown = ("Perfect controller", "Eye only (no brain)", "Shuffled brain (N1)", "Real fly brain")
+    levels = {}
+    for hidden in (False, True):
+        # Not in worker processes: they use one BLAS thread, and at rho 2 the
+        # different rounding alone moves the real brain from 0.27 to 0.31.
+        games = pong_games(hidden)
+        landings = {n: np.maximum(g["returned"][-1] + g["missed"][-1], 1) for n, g in games.items()}
+        share = {n: games[n]["returned"][-1] / landings[n] for n in games}
+        typical = int(np.argsort(share["Real fly brain"])[len(share["Real fly brain"]) // 2])
+        levels["hidden" if hidden else "visible"] = {
+            "typical": typical,
+            "games": {n: {k: np.round(games[n][k], 3).tolist() for k in ("bx", "by", "px")}
+                     for n in shown},
+            "scores": {n: np.round(share[n], 3).tolist() for n in games},
+        }
+        print("pong_html", "hidden" if hidden else "visible", "done", flush=True)
+    data = {"court": {"azimuth": pong.AZIMUTH, "bottom": pong.BOTTOM, "top": pong.TOP,
+                      "paddle": pong.PADDLE, "hidden": list(pong.HIDDEN)},
+           "levels": levels}
+    page = (ROOT / "experiments" / "pong_test_template.html").read_text()
+    (FIG / "pong_test.html").write_text(page.replace("/*DATA*/", json.dumps(data)))
 
 
 if __name__ == "__main__":

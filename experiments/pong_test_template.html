@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pong: the fly brain plays Pong</title>
+<style>
+:root{--bg:#fff;--ink:#222;--mute:#6f6f6a;--line:#ddd;--card:#f7f7f5}
+@media (prefers-color-scheme:dark){:root{--bg:#17171a;--ink:#eee;--mute:#a2a29c;--line:#3a3a3f;--card:#202024}}
+body{margin:0 auto;max-width:1040px;padding:20px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0}
+.mute{color:var(--mute)}
+.loop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0}
+.loop span{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}
+button,select{font:inherit;padding:4px 12px}#time{flex:1;min-width:160px}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+canvas{max-width:100%;display:block;margin:6px auto;border-radius:6px}
+.big{font-size:22px;font-weight:600}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+table{border-collapse:collapse;margin-top:8px}td,th{border-bottom:1px solid var(--line);padding:4px 14px;text-align:left}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--card);border-radius:0}
+.seg button.on{background:var(--ink);color:var(--bg)}
+</style></head><body>
+<h1>Can the brain return the ball?</h1>
+<div class="mute">A ball bounces inside the fly's forward field of view. The simulated brain sees it and must slide a paddle to meet it.</div>
+<div class="loop"><span>1. Eye sees the ball (and the paddle)</span>→<span>2. Signal flows through the fixed wiring</span>→<span>3. Read the output neurons</span>→<span>4. Slide the paddle</span>→ repeat</div>
+<div class="mute">Only step 3 is trained. The wiring never changes. "Ball hidden" removes the ball from the eye for part of its flight: a memory test.</div>
+<div class="controls">
+<span class="seg" id="levelSeg"></span>
+<button id="play">Pause</button>
+<label>Episode <select id="episode"></select></label>
+<label>Speed <select id="speed"><option value="8">slow</option><option value="20" selected>normal</option><option value="45">fast</option></select></label>
+<input id="time" type="range" min="0" value="0" aria-label="time step">
+<span id="clock" class="mute"></span>
+</div>
+<div class="panels" id="panels"></div>
+<h2 style="margin-top:22px">Ball height over time (shaded = hidden from the eye)</h2>
+<div id="legend" class="mute"></div>
+<canvas id="chart" width="960" height="220"></canvas>
+<div id="readout" class="mute">Hover over the chart to read values.</div>
+<h2 style="margin-top:22px">Share of balls returned, averaged over all episodes (higher is better)</h2>
+<table id="table"></table>
+<p class="mute"><b>Note.</b> The shuffled brain (N1) keeps every neuron's number of connections but changes who they connect to. Rho (recurrent strength) is fixed per network and level, from an earlier sweep. These are recordings of our simulation, not a live model.</p>
+<script>
+const D = /*DATA*/;
+const colour = {"Real fly brain":"#2a78d6","Shuffled brain (N1)":"#eb6834","Perfect controller":"#8a8a86","Eye only (no brain)":"#6b4fbb","No steering":"#8a8a86"};
+const shown = ["Perfect controller","Eye only (no brain)","Shuffled brain (N1)","Real fly brain"];
+const $ = id => document.getElementById(id);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let level = "visible", lvl = D.levels[level];
+let ep = lvl.typical, t = 0, playing = true, hover = null, last = 0;
+const W = 230, H = 230, M = 10;
+const azX = az => M + (az + D.court.azimuth) / (2 * D.court.azimuth) * (W - 2 * M);
+const elY = el => H - M - (el - D.court.bottom) / (D.court.top - D.court.bottom) * (H - 2 * M);
+
+function steps() { return lvl.games["Real fly brain"].bx.length; }
+function count() { return lvl.games["Real fly brain"].bx[0].length; }
+
+function setLevel(name) {
+  level = name; lvl = D.levels[level]; ep = Math.min(ep, count() - 1); t = 0;
+  document.querySelectorAll("#levelSeg button").forEach(b => b.classList.toggle("on", b.dataset.level === name));
+  $("episode").innerHTML = "";
+  for (let i = 0; i < count(); i++) $("episode").add(new Option((i + 1) + (i === lvl.typical ? " (typical)" : ""), i));
+  $("episode").value = ep; $("time").max = steps() - 1;
+  buildTable(); drawChart(); draw();
+}
+$("levelSeg").innerHTML = ["visible", "hidden"].map(n =>
+  `<button data-level="${n}">Ball ${n}</button>`).join("");
+$("levelSeg").onclick = e => { if (e.target.dataset.level) setLevel(e.target.dataset.level); };
+
+$("panels").innerHTML = shown.map((n, i) => `<div class="panel">
+ <h2><span class="key" style="background:${colour[n]}"></span>${n}</h2>
+ <canvas id="court${i}" width="${W}" height="${H}"></canvas>
+ <div class="big" id="dist${i}"></div><div class="mute">degrees between paddle and ball</div></div>`).join("");
+$("legend").innerHTML = shown.map(n => `<span class="key" style="background:${colour[n]}"></span>${n}&nbsp;&nbsp;&nbsp;`).join("");
+
+function buildTable() {
+  const rows = Object.keys(lvl.scores);
+  $("table").innerHTML = "<tr><th>Who is steering</th><th>Ball visible</th><th>Ball hidden mid-flight</th></tr>" +
+    rows.map(n => `<tr><td>${n}</td><td>${(mean(D.levels.visible.scores[n] || []) * 100).toFixed(0)}%</td>` +
+             `<td>${(mean(D.levels.hidden.scores[n] || []) * 100).toFixed(0)}%</td></tr>`).join("");
+}
+function mean(a) { return a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN; }
+
+function drawCourt(c, name) {
+  const g = c.getContext("2d"), game = lvl.games[name];
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = "#111"; g.fillRect(0, 0, W, H);
+  if (level === "hidden") {
+    const lo = D.court.bottom + (D.court.top - D.court.bottom) * D.court.hidden[0];
+    const hi = D.court.bottom + (D.court.top - D.court.bottom) * D.court.hidden[1];
+    g.fillStyle = "#2a2a2e"; g.fillRect(0, elY(hi), W, elY(lo) - elY(hi));
+  }
+  g.strokeStyle = css("--line"); g.lineWidth = 1.5;
+  g.strokeRect(azX(-D.court.azimuth), elY(D.court.top), azX(D.court.azimuth) - azX(-D.court.azimuth),
+              elY(D.court.bottom) - elY(D.court.top));
+  const px = D.court.azimuth * game.px[t][ep], pw = D.court.azimuth * D.court.paddle;
+  g.fillStyle = colour[name]; g.fillRect(azX(px - pw), elY(D.court.bottom) - 4, azX(px + pw) - azX(px - pw), 7);
+  const bx = D.court.azimuth * game.bx[t][ep], by0 = game.by[t][ep];
+  const bel = D.court.bottom + (D.court.top - D.court.bottom) * by0;
+  const fade = level === "hidden" && by0 > D.court.hidden[0] && by0 < D.court.hidden[1];
+  g.globalAlpha = fade ? 0.2 : 1; g.fillStyle = "#fff";
+  g.beginPath(); g.arc(azX(bx), elY(bel), 6, 0, 7); g.fill(); g.globalAlpha = 1;
+}
+function drawChart() {
+  const c = $("chart"), g = c.getContext("2d"), n = steps();
+  const x = i => 50 + i / (n - 1) * 900, y = v => 190 - v * 170;
+  g.clearRect(0, 0, 960, 220);
+  if (level === "hidden") {
+    g.fillStyle = "#eee3"; g.fillRect(50, y(D.court.hidden[1]), 900, y(D.court.hidden[0]) - y(D.court.hidden[1]));
+  }
+  g.font = "12px system-ui"; g.textAlign = "right";
+  for (const v of [0, 0.5, 1]) {
+    g.fillStyle = css("--mute"); g.fillText(v === 0 ? "paddle" : v === 1 ? "top" : "mid", 44, y(v) + 4);
+    g.fillStyle = css("--line"); g.fillRect(50, y(v), 900, 1);
+  }
+  g.textAlign = "center"; g.fillStyle = css("--mute"); g.fillText("time →", 500, 214);
+  for (const name of shown) {
+    g.strokeStyle = colour[name]; g.lineWidth = 2; g.beginPath();
+    const by = lvl.games[name].by;
+    for (let i = 0; i < n; i++) { const v = y(by[i][ep]); i ? g.lineTo(x(i), v) : g.moveTo(x(i), v); }
+    g.stroke();
+  }
+  g.fillStyle = css("--ink"); g.fillRect(x(hover ?? t), 10, 1, 180);
+}
+function draw() {
+  shown.forEach((n, i) => {
+    drawCourt($("court" + i), n);
+    const game = lvl.games[n];
+    const dist = D.court.azimuth * Math.abs(game.bx[t][ep] - game.px[t][ep]);
+    $("dist" + i).textContent = dist.toFixed(0) + "°";
+  });
+  $("time").value = t; $("clock").textContent = `step ${t + 1} / ${steps()}`;
+  drawChart();
+}
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
+$("episode").onchange = e => { ep = +e.target.value; t = 0; draw(); };
+$("time").oninput = e => { t = +e.target.value; draw(); };
+$("chart").onmousemove = e => {
+  const r = e.target.getBoundingClientRect(), n = steps();
+  hover = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width * 960 - 50) / 900 * (n - 1))));
+  $("readout").textContent = `step ${hover + 1}: ` + shown.map(name =>
+    `${name} ${lvl.games[name].by[hover][ep].toFixed(2)}`).join("  |  ");
+  drawChart();
+};
+$("chart").onmouseleave = () => { hover = null; drawChart(); };
+function tick(now) {
+  if (playing && now - last > 1000 / +$("speed").value) { last = now; t = (t + 1) % steps(); draw(); }
+  requestAnimationFrame(tick);
+}
+setLevel("visible");
+requestAnimationFrame(tick);
+</script></body></html>

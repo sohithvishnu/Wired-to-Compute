@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wired to Compute explained</title>
+<meta name="claude:search" content="A plain-language explainer of a network science project that lets a fruit fly's brain wiring play Pong and compares it with shuffled copies. Readers watch four players side by side, switch between tasks in the performance chart, and read what the damage and spiking tests found. Red and white page with bar charts; also a project summary or results overview.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17120f);--ink:light-dark(#1d1512,#f6eeea);--soft:light-dark(#6a5a54,#b9a9a2);--line:light-dark(#e6dcd8,#3a2e29);--tint:light-dark(#fbeeec,#241a17);--real:light-dark(#c4232f,#f0525c);--mix:light-dark(#0b6fa8,#3d9bd4);--ref:light-dark(#a3968f,#85776f);--slab:light-dark(#a51a26,#6d121b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Familjen Grotesk",Figtree,sans-serif;font-weight:700;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5.2vw,52px);margin:0 0 14px;max-width:24ch}
+h2{font-size:clamp(27px,3.6vw,38px);margin:0 0 14px;max-width:32ch}
+h3{font-size:20px;margin:0 0 6px}
+p{margin:0 0 14px;max-width:66ch}
+.band{padding:clamp(34px,5vw,68px) max(5vw,16px)}.band>div{max-width:1160px;margin:auto}
+.tint{background:var(--tint)}
+.hero{background:var(--slab);color:#fff;padding-top:clamp(26px,4vw,48px)}
+.hero .lead{font-size:18px;max-width:62ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
+.courts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0 14px}
+.courts h3{font-size:16px;margin:0 0 6px}.courts canvas{width:100%;aspect-ratio:1;display:block;border-radius:6px;background:#1a0a0b}
+.courts .num{font-size:30px;margin-top:8px}.courts small{font-size:14px;line-height:1.3;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px}
+button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hero button[aria-pressed=true]{background:#fff;color:#8f1520;border-color:#fff}
+button:focus-visible,a:focus-visible{outline:3px solid var(--mix);outline-offset:2px}.hero button:focus-visible{outline-color:#fff}
+nav{display:flex;gap:22px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--ink);font-weight:600;font-size:16px;text-decoration:none;padding:8px 0}nav a:hover{text-decoration:underline}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin:26px 0 0;padding:0;list-style:none}
+.steps .num{font-size:clamp(26px,3vw,36px);color:var(--real);display:block;margin-bottom:6px}
+.steps li{border-top:3px solid var(--ink);padding-top:12px;font-size:16px}
+.row{display:grid;grid-template-columns:minmax(0,13.5em) minmax(0,1fr) 5.2em;gap:12px;align-items:center;padding:5px 0;font-size:16px}
+.track{height:22px;position:relative}.fill{height:100%;border-radius:0 4px 4px 0;background:var(--mix)}
+.fill.real{background:var(--real)}.fill.ref{background:var(--ref)}
+.span{position:absolute;top:10px;height:2px;background:var(--ink)}.span::before,.span::after{content:"";position:absolute;top:-4px;width:2px;height:10px;background:var(--ink)}.span::after{right:0}
+.val{font-weight:700;font-variant-numeric:tabular-nums}.is{font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;color:var(--soft);margin:12px 0 0}.key i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.note{color:var(--soft);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:700}
+td.n{font-variant-numeric:tabular-nums}
+.big{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:baseline;margin:0 0 18px}
+.big .num{font-size:clamp(34px,4.4vw,50px);color:var(--real);white-space:nowrap}
+ul.plain{padding-left:20px;margin:0}ul.plain li{margin-bottom:10px;max-width:62ch}
+dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:10px 18px;margin:0}dt{font-weight:700}dd{margin:0;max-width:62ch}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.courts,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 5em;gap:2px 10px}.row .track{grid-column:1/-1;grid-row:2}.row .val{text-align:right}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:12px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--soft)}}
+</style></head><body>
+<header class="band hero"><div>
+<h1>A fly's real brain wiring plays Pong worse than a shuffled copy</h1>
+<p class="lead">We gave a fruit fly's brain map a simple eye and a paddle. Then we mixed up its connections and played again. The puzzle of this project is why the real wiring loses, and what it is good at instead.</p>
+<div class="courts" id="courts"></div>
+<div class="bar"><button id="see" aria-pressed="true">Ball visible</button><button id="hide" aria-pressed="false">Ball hidden mid-flight</button><button id="play">Pause</button></div>
+<p style="margin:0;font-size:15px">One recorded game, picked because it is close to each player's average. The large numbers are averages over 40 games; the shuffled player is one N1 copy. In the hidden version the players cannot see the ball while it crosses the shaded strip.</p>
+</div></header>
+<nav aria-label="Sections"><a href="#idea">The idea</a><a href="#performance">Performance</a><a href="#why">Why it loses</a><a href="#good">What it is good at</a><a href="#damage">Damage</a><a href="#spiking">Spiking check</a><a href="#careful">How sure we are</a><a href="#status">Status</a></nav>
+
+<section class="band" id="idea"><div>
+<h2>Is the wiring itself special?</h2>
+<p>Scientists have mapped every neuron and connection in one fruit fly brain (the FlyWire map). We use the part that leads from the eyes to the neurons that control movement. The connections stay fixed. We only train a small final step, the <b>readout</b>, which turns brain activity into "go left" or "go right".</p>
+<ol class="steps">
+<li><span class="num">4,526</span><b>Eye neurons</b> receive the picture of the ball or bar.</li>
+<li><span class="num">125,214</span><b>Neurons in total</b> pass the signal along 2.7 million connections.</li>
+<li><span class="num">1,256</span><b>Output neurons</b> (descending neurons) carry commands from the brain to the body.</li>
+<li><span class="num">1</span><b>Trained readout</b> listens to the outputs and moves the paddle.</li></ol>
+</div></section>
+
+<section class="band tint"><div>
+<h2>The shuffled copies make it a fair test</h2>
+<p>A score means little alone. So we compare the real brain with random copies that each keep some of its features. If a copy does as well as the real brain, the features it lost did not matter for that task.</p>
+<table class="stack"><thead><tr><th>Copy</th><th>What it keeps</th><th>What is random</th></tr></thead><tbody>
+<tr><td><b>N0</b></td><td>Number of neurons and connections</td><td>Everything else</td></tr>
+<tr><td><b>N1</b></td><td>How many connections each neuron has</td><td>Who connects to whom</td></tr>
+<tr><td><b>N2</b></td><td>Same as N1, plus real strengths and signs</td><td>Who connects to whom</td></tr>
+<tr><td><b>N3</b></td><td>Same as N1, plus how many links join each pair of brain regions</td><td>Which neurons inside those regions connect</td></tr>
+<tr><td><b>N4</b></td><td>Every real connection</td><td>Which neurons excite and which inhibit</td></tr></tbody></table>
+<p class="note" style="margin-top:16px">The real wiring is clearly not random: neurons connect back to each other 43 times more often than in N1, and form tight local groups 19 times more often (whole brain).</p>
+</div></section>
+
+<section class="band" id="performance"><div>
+<h2>Performance: the real brain trails, unless we listen to every neuron</h2>
+<div class="bar" id="tasks"></div><div class="bar" id="reads"></div>
+<p id="how"></p>
+<div id="perf"></div>
+<div class="key"><span><i style="background:var(--real)"></i>Real brain</span><span><i style="background:var(--mix)"></i>Shuffled copies (average of 20)</span><span><i style="background:var(--ref)"></i>No brain involved</span><span>Thin line: lowest to highest of the 20 copies</span></div>
+<p id="say" style="margin-top:20px"></p>
+</div></section>
+
+<section class="band tint" id="why"><div>
+<h2>It loses because the outputs are far from the eye</h2>
+<div class="two"><div>
+<p>In the real brain, a signal needs 3.6 steps on average to get from the eye to an output neuron. In N1 it needs only 1.5, because shuffling creates shortcuts. By the time the real outputs react, the ball or bar has moved.</p>
+<p><b>The test:</b> we rewired a small share of the real connections at random. With 3% rewired, the bar error drops from 57° to 17°. A few shortcuts repair most of the steering.</p>
+<p><b>Distance is not everything.</b> N4 has exactly the same distances as the real brain, but its signals arrive even later and it steers no better. So which neurons excite and which inhibit also matters.</p>
+</div><div><h3>Bar error after rewiring some links</h3><div id="cuts"></div><p class="note">Lower is better. Average of 3 rewired networks; "steps" is the distance from eye to outputs.</p></div></div>
+</div></section>
+
+<section class="band" id="good"><div>
+<h2>The real wiring is good at other things</h2>
+<div class="two"><div>
+<div class="big"><span class="num">6.5</span><span><b>Memory score, the highest of all.</b> Shuffled families average 4.3 to 6.0. The lead over N0 to N3 is clear; over N4 it is not significant (p = 0.06).</span></div>
+<div class="big"><span class="num">0.51</span><span><b>Left and right mirror each other</b>, with no training at all. Every shuffled family averages below 0.06 (1 would be a perfect mirror).</span></div></div><div>
+<div class="big"><span class="num">0%</span><span><b>Escape signal left</b> after silencing the two known detectors of approaching objects (LPLC2 and LC4). So the model uses the route biologists found. In N0 to N2, silencing them changes almost nothing.</span></div>
+<div class="big"><span class="num">0.78</span><span><b>A known steering neuron, DNa02, follows the bar's side.</b> Promising, but not significant after correction, and its partner DNa01 points the wrong way (−0.62).</span></div></div></div>
+</div></section>
+
+<section class="band tint" id="damage"><div>
+<h2>Losing a few hubs wrecks steering, but retraining repairs it</h2>
+<p>Hubs are the neurons with the most connections. Here we silence 1% of the neurons and measure the bar error, first with the old readout and then after training it again.</p>
+<div class="two"><div><h3>Right after the damage</h3><div id="hurt"></div></div><div><h3>After retraining the readout</h3><div id="fixed"></div></div></div>
+<p class="note" style="margin-top:14px">Lower is better. Random damage varies a lot: 20 random draws gave 24° to 79°, so the most-connected result alone is not clearly worse than bad luck. These runs scale the readout noise to each neuron, so the undamaged brain scores 23° here and 57° in the performance chart.</p>
+<p><b>The network itself also falls apart faster without hubs.</b> Remove 30% of neurons at random and 66% of the network still hangs together. Remove the 30% most connected and only 35% does.</p>
+</div></section>
+
+<section class="band" id="spiking"><div>
+<h2>Flow also finds the key neurons in a second brain model</h2>
+<div class="two"><div>
+<p>Does this only hold in our own model? We rebuilt a published model with realistic electrical spikes (Shiu et al., 2024), in which tasting sugar makes the fly's feeding neuron, MN9, fire. Our copy matches five of their published runs almost exactly (correlation above 0.999).</p>
+<p><b>Flow wins in both models.</b> Flow measures how much a neuron sits on the routes from input to output. Silencing the top 0.1% by flow (134 neurons) stops feeding completely. Silencing ten times as many hubs does almost nothing.</p>
+<p><b>What did not carry over:</b> the ranking of the other measures. Being a big hub in the whole brain says little about one particular behaviour.</p>
+</div><div><h3>MN9 firing left after silencing neurons</h3><div id="feed"></div><p class="note">100% means no change. The thin line shows the range of 20 random draws. Only 7 of the 357 neurons silenced one at a time cut firing by 10% or more.</p></div></div>
+</div></section>
+
+<section class="band tint" id="careful"><div>
+<h2>How sure are we?</h2>
+<div class="two"><div><h3>Solid</h3><ul class="plain">
+<li>The real brain steers worse than N0 to N2 on all three tasks.</li>
+<li>That order holds in all seven model settings tried on the bar task, against N1 and N3.</li>
+<li>Adding shortcuts improves steering.</li>
+<li>Flow finds the important neurons in two different models.</li></ul></div>
+<div><h3>Handle with care</h3><ul class="plain">
+<li>The size of the gap depends on the settings. With faster neurons, the real brain gets within about 6° of N1.</li>
+<li>The real brain's Pong score moves between 27% and 31% depending only on how the computer rounds numbers. So its small gap to N3 (34%) needs rechecking.</li>
+<li>With the ball hidden, the networks no longer differ clearly once noise is scaled to each neuron.</li>
+<li>This is one fly and a simple model. It tests the wiring, not a living animal.</li></ul></div></div>
+</div></section>
+
+<section class="band" id="status"><div>
+<h2>Where the project stands</h2>
+<div class="two"><div><h3>Done</h3><ul class="plain"><li>Structure: real wiring against shuffled copies</li><li>Performance on the bar and both Pong games</li><li>Why the outputs lag, and the shortcut test</li><li>Percolation, damage and damage prediction</li><li>Untrained steering and escape checks</li><li>Spiking-model check</li></ul></div>
+<div><h3>Still open on 28 December 2026</h3><ul class="plain"><li>Damage to whole brain regions</li><li>Unfinished runs: pairs of injuries, extra shuffled copies, learning speed, model settings, and fly-specific tasks</li><li>Repeating the main tests on a male fly's brain map</li><li>Recheck of real brain against N3 on Pong</li><li>Final report, slides and video</li></ul></div></div>
+<h3 style="margin:36px 0 14px">Words you will hear</h3>
+<dl><dt>Connectome</dt><dd>A map of all neurons and their connections.</dd><dt>Descending neurons</dt><dd>The neurons that carry commands out of the brain. Our outputs.</dd><dt>Readout</dt><dd>The only part we train. It turns activity into a movement.</dd><dt>Bar task</dt><dd>Keep a moving bar straight ahead. The error is how far off it is, in degrees.</dd><dt>Rho</dt><dd>How strongly neurons drive each other. Each network gets its own best value.</dd><dt>Flow</dt><dd>How much a neuron sits on the routes from input to output.</dd></dl>
+</div></section>
+<script>
+{
+const D=/*DATA*/;
+const $=i=>document.getElementById(i),pct=v=>Math.round(v*100)+'%',deg=v=>v.toFixed(1)+'°';
+// rows: {n:name, v:value, c:'real'|'ref'|'', lo, hi, t:text}
+const bars=(el,rows,max)=>{$(el).innerHTML=rows.map(r=>`<div class="row"${r.lo!=null?` title="Range ${r.f(r.lo)} to ${r.f(r.hi)}"`:''}><span class="${r.c==='real'?'is':''}">${r.n}</span><div class="track"><div class="fill ${r.c||''}" style="width:${100*r.v/max}%"></div>${r.lo!=null?`<div class="span" style="left:${100*r.lo/max}%;width:${100*(r.hi-r.lo)/max}%"></div>`:''}</div><span class="val">${r.f(r.v)}</span></div>`).join('')};
+
+const tasks={bar:'Follow the bar',pong:'Pong',pong_hidden:'Pong, ball hidden'},reads={descending:'Listen to output neurons',all:'Listen to every neuron'};
+let task='bar',read='descending';
+const say={
+'bar descending':'The shuffled copies N0 to N2 almost match the perfect controller. The real brain is off by five times as much, though still better than doing nothing.',
+'bar all':'The gap is gone. The information is inside the real brain; it just does not reach the outputs in time. This readout includes the eye neurons, but leaving them out changes little (real 12.9°, one N1 copy 11.8°).',
+'pong descending':'The real brain returns about 27% of balls, only slightly more than a paddle that never moves. N0 to N2 return almost half.',
+'pong all':'The real brain gets close to the shuffled copies. None of the brains is much better than using the eye directly, so this version needs no memory.',
+'pong_hidden descending':'Everyone drops, and the differences shrink. Real and N3 are about level.',
+'pong_hidden all':'All the brains now beat the eye alone. Remembering a ball you cannot see needs a network, but the real wiring is no better at it than random wiring.'};
+const perf=()=>{
+ const isBar=task==='bar',f=isBar?deg:pct,p=D.perf[task],r=p[read];
+ const names={real:'Real brain',N0:'N0, fully random',N1:'N1, same link counts',N2:'N2, plus strengths',N3:'N3, plus regions',N4:'N4, signs shuffled'};
+ const rows=Object.keys(names).map(k=>({n:names[k],v:r[k][0],lo:k==='real'?null:r[k][1],hi:r[k][2],c:k==='real'?'real':'',f}));
+ rows.push({n:'Eye only, no brain',v:p.eye,c:'ref',f},{n:'Perfect controller',v:p.ideal,c:'ref',f},{n:'Doing nothing',v:p.none,c:'ref',f});
+ bars('perf',rows,isBar?90:1);
+ $('how').textContent=isBar?'How far the bar is from straight ahead, on average. Shorter bars are better.':'Share of balls returned. Longer bars are better.';
+ $('say').textContent=say[task+' '+read];
+ for(const [id,o,cur] of [['tasks',tasks,task],['reads',reads,read]])$(id).innerHTML=Object.keys(o).map(k=>`<button id="${id}-${k}" data-k="${k}" aria-pressed="${k===cur}">${o[k]}</button>`).join('');
+};
+$('tasks').onclick=e=>{const k=e.target.dataset.k;if(k){task=k;perf();$('tasks-'+k).focus()}};
+$('reads').onclick=e=>{const k=e.target.dataset.k;if(k){read=k;perf();$('reads-'+k).focus()}};
+perf();
+bars('cuts',D.cuts.map(c=>({n:`${+(c[0]*100).toFixed(1)}% rewired (${c[1].toFixed(1)} steps)`,v:c[2],c:c[0]?'':'real',f:deg})),60);
+bars('hurt',D.hurt.map(h=>({n:h[0],v:h[1],lo:h[3],hi:h[4],c:h[0]==='No damage'?'ref':'real',f:deg})),100);
+bars('fixed',D.hurt.map(h=>({n:h[0],v:h[2],c:h[0]==='No damage'?'ref':'real',f:deg})),100);
+bars('feed',D.feed.map(h=>({n:h[0],v:h[1],lo:h[2],hi:h[3],c:h[4],f:pct})),1.4);
+
+// the four courts
+const who=[['Real fly brain','Real brain','#ff6b73'],['Shuffled brain (N1)','Shuffled (N1)','#6fc3f5'],['Eye only (no brain)','Eye only','#e9dcd6'],['Perfect controller','Perfect player','#e9dcd6']];
+$('courts').innerHTML=who.map((w,i)=>`<div><h3>${w[1]}</h3><canvas id="c${i}" role="img" aria-label="${w[1]} playing Pong"></canvas><div class="num" id="s${i}"></div><small>of balls returned</small></div>`).join('');
+let level='visible',t=0,on=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0;
+const draw=()=>who.forEach((w,i)=>{
+ const c=$('c'+i),S=Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2));if(!S)return;if(c.width!==S)c.width=c.height=S;
+ const g=c.getContext('2d'),G=D.pong[level][w[0]],u=S/100,X=v=>(50+v*44)*u,Y=v=>(91-v*83)*u;
+ g.fillStyle='#1a0a0b';g.fillRect(0,0,S,S);
+ const by=G.by[t],bx=G.bx[t],h=D.hidden,out=level==='hidden'&&by>h[0]&&by<h[1];
+ if(level==='hidden'){g.fillStyle='#3c1a1d';g.fillRect(0,Y(h[1]),S,Y(h[0])-Y(h[1]))}
+ g.fillStyle=w[2];g.fillRect(X(G.px[t]-D.paddle),Y(0)+2.5*u,D.paddle*88*u,3*u);
+ g.beginPath();g.arc(X(bx),Y(by),2.8*u,0,7);if(out){g.strokeStyle='#fff';g.lineWidth=.7*u;g.stroke()}else{g.fillStyle='#fff';g.fill()}
+});
+const setLevel=l=>{level=l;t=0;$('see').setAttribute('aria-pressed',l==='visible');$('hide').setAttribute('aria-pressed',l==='hidden');who.forEach((w,i)=>$('s'+i).textContent=pct(D.pong[l][w[0]].avg));draw()};
+$('see').onclick=()=>setLevel('visible');$('hide').onclick=()=>setLevel('hidden');
+$('play').onclick=()=>{on=!on;$('play').textContent=on?'Pause':'Play'};$('play').textContent=on?'Pause':'Play';
+const tick=n=>{if(on&&n-last>45){last=n;t=(t+1)%D.pong[level][who[0][0]].bx.length;draw()}requestAnimationFrame(tick)};
+setLevel('visible');const ro=new ResizeObserver(draw);ro.observe($('courts'));requestAnimationFrame(tick);
+}
+</script>
+<script>for(const t of document.querySelectorAll('.stack'))for(const r of t.tBodies[0].rows)[...r.cells].forEach((c,i)=>c.dataset.l=t.rows[0].cells[i].textContent)</script>
+</body></html>
