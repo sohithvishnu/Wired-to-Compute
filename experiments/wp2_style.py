@@ -14,6 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 REAL, N1, N3 = "#2a78d6", "#eb6834", "#1baf7a"
+VIOLET, OCHRE, PINK = "#4a3aa7", "#c98500", "#d55181"  # never a network: kinds of damage, neurons, brains
 INK, SECONDARY = "#191919", "#666666"   # text
 CONTEXT = "#a3a3a0"                     # null-network dots, other families
 GRID, AXIS = "#e7e7e7", "#c2c2c2"

@@ -50,8 +50,13 @@ def column_directions(net: Network, types: tuple[str, ...]):
     index, azimuth, elevation = [], [], []
     for side, mirror in (("right", 1.0), ("left", -1.0)):
         on_side = (nodes.side == side).to_numpy()
-        mi1 = np.flatnonzero(on_side & (nodes.cell_type == "Mi1"))
-        back, up = _flat_coordinates(position[mi1])
+        is_column = on_side & (nodes.cell_type == "Mi1")
+        if "column_back" in nodes:  # the male brain comes with a column grid
+            mi1 = np.flatnonzero(is_column & nodes.column_back.notna())
+            back, up = nodes.column_back.to_numpy()[mi1], nodes.column_up.to_numpy()[mi1]
+        else:
+            mi1 = np.flatnonzero(is_column)
+            back, up = _flat_coordinates(position[mi1])
         # Posterior medulla (largest `back`) maps to the front of the field.
         az = mirror * _spread(-back, *AZIMUTH)
         el = _spread(up, *ELEVATION)

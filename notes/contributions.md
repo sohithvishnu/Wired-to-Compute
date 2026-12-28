@@ -33,6 +33,26 @@ statement at the end of the report is written from this log.
   (`experiments/wp2_figures.py`). Brought the B5 draft
   (`notes/report_b5_draft.md`) up to date: function results with the final
   numbers, and a related-work section with 21 checked references.
+* **24 Dec.** Wrote down twelve predictions for the next round before running it
+  (`notes/wp3_wp4_plan.md`), then ran it:
+  * shortcuts: rewiring a small share of the real links at random repairs the
+    steering (`experiments/wp2_shortcuts.py`);
+  * the untrained wiring: mirror symmetry, the steering neuron DNa02 and the
+    escape route (`experiments/wp4_innate.py`);
+  * damage: importance of every single neuron, group lesions, and which network
+    measures predict them (`experiments/wp3_damage.py`, `src/damage.py`);
+  * percolation of neurons and links (`experiments/wp3_percolation.py`);
+  * tests in `tests/test_wp3_wp4.py`.
+* **25 Dec.** Rebuilt the male brain (male CNS v1.0) in the same form as FlyWire
+  (`data/male_regions.py`, `src/male.py`) and compared the two brains cell type
+  by cell type. Wrote three new null models: same link lengths (N5), same cell
+  types and sides (N6), and both (N7) (`src/spatial.py`). Added predictions
+  13–39 and the experiments that test them: escape direction and motion
+  detectors, the ladder of null models, learning curves, 80 random model
+  settings, percolation theory, pairs of lesions, the speed of the detectors'
+  input cells, and two fly tasks. Drew the overview figure and the film of a
+  signal crossing the brain. Wrote a plain-language guide for the group and
+  the README section for WP3 and WP4; tests in `tests/test_round2.py`.
 
 ## Chloe
 

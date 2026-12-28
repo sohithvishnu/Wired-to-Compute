@@ -5,6 +5,9 @@ N1 in- and out-degrees; weights and signs reshuffled over links.
 N2 N1, but every link keeps its sender, weight and sign (Dale's law).
 N3 N2, rewiring only among links with the same (sender, receiver) region pair.
 N4 real wiring and weights; which neurons are excitatory/inhibitory shuffled.
+N5 N2, but every neuron keeps its number of links at every distance (spatial.py).
+N6 N2, but every link keeps the cell type and side of its receiver.
+N7 N5 and N6 together: the right cell type at the right distance.
 
 N1 and N2 have the same topology distribution; they differ in weights and signs.
 """
@@ -15,6 +18,9 @@ import numpy as np
 import pandas as pd
 
 from networks import Network
+from spatial import blueprint, swap_alike, swap_partners
+
+VOXEL_UM = np.array([0.004, 0.004, 0.04])  # FlyWire voxels in micrometres
 
 
 def _bad(pre, post, n):
@@ -77,6 +83,14 @@ def sample(net: Network, family: str, seed: int) -> Network:
         region = pd.factorize(net.nodes.region)[0]
         group = region[pre] * (region.max() + 1) + region[post]
         post = rewire(pre, post, group, net.n, rng)
+    elif family == "N5":
+        position = net.nodes[["pos_x", "pos_y", "pos_z"]].to_numpy(float) * VOXEL_UM
+        post, _ = swap_partners(pre, post, position, rng)
+    elif family == "N6":
+        post, _ = swap_alike(pre, post, blueprint(net.nodes, pre, post), rng)
+    elif family == "N7":
+        position = net.nodes[["pos_x", "pos_y", "pos_z"]].to_numpy(float) * VOXEL_UM
+        post, _ = swap_partners(pre, post, position, rng, kind=blueprint(net.nodes, pre, post))
     elif family == "N4":
         node_sign = np.zeros(net.n, np.int8)
         node_sign[pre] = sign

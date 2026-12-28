@@ -24,6 +24,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 
+import errno                                             # noqa: E402
 import pickle                                            # noqa: E402
 import sys                                               # noqa: E402
 import time                                              # noqa: E402
@@ -38,14 +39,21 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from eye import Eye                                      # noqa: E402
-from networks import neuron_network, visual_to_motor     # noqa: E402
+from networks import Network, neuron_network, visual_to_motor  # noqa: E402
 from nullmodels import sample, simple                    # noqa: E402
 from reservoir import normalise, ridge_path              # noqa: E402
 from tasks import bar, pong                              # noqa: E402
 from tasks.common import Brain, tile                     # noqa: E402
 
-OUT = ROOT / "results"
-CACHE = ROOT / "data" / "cache" / "visual_to_motor_5.pkl"
+# BRAIN=male runs any experiment on the male brain instead of FlyWire's female
+# (src/male.py), with its results in results/male/. THRESHOLD changes the
+# number of synapses that make a link.
+BRAIN = os.environ.get("BRAIN", "female")
+THRESHOLD = int(os.environ.get("THRESHOLD", 5))
+OUT = ROOT / "results" / "male" if BRAIN == "male" else ROOT / "results"
+OUT = OUT if THRESHOLD == 5 else OUT / f"threshold_{THRESHOLD}"
+OUT.mkdir(parents=True, exist_ok=True)
+CACHE = ROOT / "data" / "cache" / f"{'male_' if BRAIN == 'male' else ''}visual_to_motor_{THRESHOLD}.pkl"
 FAMILIES = ("N0", "N1", "N2", "N3", "N4")
 # From a sweep of 0.5-8 on the real network and one N1 sample (9 Dec): the real
 # network is best near 2, N1 at 0.5 (the edge), and 4-8 is near chance for both.
@@ -95,16 +103,48 @@ def setup():
     if CACHE.exists():
         net = pickle.loads(CACHE.read_bytes())
     else:
-        net = simple(visual_to_motor(neuron_network()))
+        from male import male_network
+        whole = male_network if BRAIN == "male" else neuron_network
+        net = simple(visual_to_motor(whole(THRESHOLD)))
         CACHE.parent.mkdir(exist_ok=True)
         CACHE.write_bytes(pickle.dumps(net))
     outputs = np.flatnonzero(net.nodes.super_class == "descending")
     return net, Eye(net), outputs  # the same eye and outputs for every network
 
 
+def null_network(family, seed):
+    """One null network. N5 to N7 take minutes to make, so their receivers are kept on disk."""
+    net, _, _ = setup()
+    if family not in ("N5", "N6", "N7"):
+        return sample(net, family, seed)
+    path = CACHE.with_name(f"{CACHE.stem}_{family}_{seed}.npy")
+    if path.exists():
+        return Network(net.nodes, net.edges.assign(post=np.load(path)))
+    made = sample(net, family, seed)
+    part = path.with_suffix(f".{os.getpid()}.npy")
+    np.save(part, made.edges.post.to_numpy(np.int32))
+    part.replace(path)
+    return made
+
+
 def weights(family, seed):
     net, _, _ = setup()
-    return normalise((net if family == "real" else sample(net, family, seed)).matrix())
+    return normalise((net if family == "real" else null_network(family, seed)).matrix())
+
+
+def save_table(rows, path, **options):
+    """Write a table without ever leaving half a file; a full disk only delays it."""
+    part = Path(path).with_suffix(".part")
+    for attempt in range(240):
+        try:
+            pd.DataFrame(rows).to_csv(part, index=False, **options)
+            part.replace(path)
+            return
+        except OSError as error:
+            if error.errno != errno.ENOSPC or attempt == 239:
+                raise
+            print(f"disk full, waiting to save {Path(path).name}", flush=True)
+            time.sleep(30)
 
 
 def make_brain(w, features, rho, from_input, episodes, seed):
