@@ -106,8 +106,17 @@ LESIONS = {"random": ("random neurons", style.CONTEXT), "degree": ("hubs (most l
            "participation": ("bridges between communities", style.PINK)}
 
 
-def fragility():
+def real_lesions():
+    """Group lesions of the real brain; the random ones include the 20 extra draws of wp3_extra.csv."""
     lesions = pd.read_csv(RESULTS / "wp3_lesions.csv").query("family == 'real'")
+    extra = pd.read_csv(RESULTS / "wp3_extra.csv")
+    percent = extra.lesion.str.extract(r"^random ([\d.]+)%$")[0].astype(float)
+    extra = pd.DataFrame({"strategy": "random", "size": (percent / 100).round(6), "acute": extra.error})
+    return pd.concat([lesions, extra[percent.notna()]], ignore_index=True)
+
+
+def fragility():
+    lesions = real_lesions()
     cuts = pd.read_csv(RESULTS / "wp3_percolation.csv").query("family == 'real'")
     intact = lesions[lesions.strategy == "intact"]
     sizes = sorted(lesions["size"].unique())
@@ -224,7 +233,7 @@ def resilience():
     """Share of the intact value left: connectedness by theory and in the data, and steering."""
     cuts = pd.read_csv(RESULTS / "wp3_percolation.csv").query("family == 'real'")
     theory = pd.read_csv(RESULTS / "wp3_theory.csv").set_index("share").theory
-    lesions = pd.read_csv(RESULTS / "wp3_lesions.csv").query("family == 'real'")
+    lesions = real_lesions()
     intact, idle = lesions[lesions.strategy == "intact"].acute.mean(), 85.4
     fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.0), layout="constrained", sharey=True)
     for strategy, colour, name in (("neurons at random", style.CONTEXT, "random neurons"),
@@ -295,11 +304,11 @@ def escape():
 
 
 FIGURES = {"shortcuts": (shortcuts, ["wp2_shortcuts.csv"]),
-           "fragility": (fragility, ["wp3_lesions.csv", "wp3_percolation.csv"]),
+           "fragility": (fragility, ["wp3_lesions.csv", "wp3_extra.csv", "wp3_percolation.csv"]),
            "neurons": (neurons, ["wp3_neurons.csv.gz", "wp3_concentration.csv"]),
            "innate": (innate, ["wp4_innate.csv"]),
            "tuning": (tuning, ["wp4_tuning.csv"]),
-           "resilience": (resilience, ["wp3_percolation.csv", "wp3_theory.csv", "wp3_lesions.csv"]),
+           "resilience": (resilience, ["wp3_percolation.csv", "wp3_theory.csv", "wp3_lesions.csv", "wp3_extra.csv"]),
            "escape": (escape, ["wp4_lc4.csv", "wp4_direction.csv"])}
 
 
