@@ -1,5 +1,10 @@
 # B5 report sections: draft
 
+The sections below moved into the LaTeX report on 28 December and are kept up
+to date there. Here only two numbers were corrected, on 29 and 30 December: Pong
+against N3, and the bar error of the real network with fixed noise (37.5° over
+eight fresh runs; the first run gave 56.9°).
+
 Shivamm. Targets from issue B5: reservoir and tasks (700 words), function
 results (1,000), related work (500), abstract (200), conclusion (250).
 Section and figure numbers are placeholders until the report is assembled.
@@ -86,19 +91,20 @@ Holm's (1979) correction across the five families and report bootstrap confidenc
 
 ## Function results
 
-Draft of 16 Dec; every number is final.
+Draft of 16 Dec; Pong and the bar corrected on 29 and 30 Dec.
 
 **The real wiring steers worse at its outputs.** On all three tasks, a
 readout from the descending neurons does worse on the real network than on
 the degree-preserving nulls (Table ?, Figure ?). In bar fixation the real
-network holds the bar at a mean of 56.9° from straight ahead, against
+network holds the bar at a mean of 37.5° from straight ahead (eight fresh
+runs), against
 11.1–11.8° for N0–N2 and 27.6° for N3 (eye-only readout 10.0°, doing
-nothing 85.4°). In Pong it returns 27% of the balls, against 46–47% for
-N0–N2 and 48% for the eye alone. The order is the same on every task,
-N0 ≈ N1 ≈ N2 > N3 > real > N4, with real and N3 level when the ball is
-hidden. The real network is worse than N0–N2 on every task (Crawford–Howell,
-Holm-corrected p ≤ 0.014) and worse than N3 on bar and Pong. It beats N4,
-its own wiring with the signs shuffled, only on Pong (p = 0.03).
+nothing 85.4°). In Pong it returns 33% of the balls (mean of eight runs with
+fresh games), against 46–47% for N0–N2, 34% for N3 and 48% for the eye alone.
+The order is N0 ≈ N1 ≈ N2 > N3 > real > N4 on bar; on both Pong games the
+real network is level with N3. The real network is worse than N0–N2 on every
+task (Crawford–Howell, Holm-corrected p ≤ 0.014) and worse than N3 on bar.
+It beats N4, its own wiring with the signs shuffled, only on Pong (p = 1e-6).
 
 Two controls locate the gap. N2, which gives N1 each neuron's real sign and
 synapse counts, scores like N1 everywhere, so the gap is about which neurons

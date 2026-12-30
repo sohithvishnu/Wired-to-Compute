@@ -8,6 +8,8 @@ N4 real wiring and weights; which neurons are excitatory/inhibitory shuffled.
 N5 N2, but every neuron keeps its number of links at every distance (spatial.py).
 N6 N2, but every link keeps the cell type and side of its receiver.
 N7 N5 and N6 together: the right cell type at the right distance.
+N8 N2, but every link keeps how many steps its sender and its receiver are from the eye,
+   so every shortest route from the eye keeps its length.
 
 N1 and N2 have the same topology distribution; they differ in weights and signs.
 """
@@ -16,6 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from scipy import sparse
 
 from networks import Network
 from spatial import blueprint, swap_alike, swap_partners
@@ -59,6 +62,23 @@ def rewire(pre, post, group, n, rng, rounds=200):
     return new
 
 
+def between_layers(net: Network) -> np.ndarray:
+    """For every link, the pair of layers it connects; a neuron's layer is its number of steps from L1-L3.
+
+    A link never skips a layer on its way out, and links that are swapped within
+    one pair of layers cannot create a shorter route, so all distances stay.
+    """
+    n, pre, post = net.n, net.edges.pre.to_numpy(), net.edges.post.to_numpy()
+    onward = sparse.csr_matrix((np.ones(len(pre), np.int8), (pre, post)), shape=(n, n))
+    layer = np.full(n, -1)  # -1: not reached from the eye
+    front, step = np.flatnonzero(net.nodes.cell_type.isin(("L1", "L2", "L3"))), 0
+    while len(front):
+        layer[front] = step
+        front, step = np.unique(onward[front].indices), step + 1
+        front = front[layer[front] < 0]
+    return (layer[pre] + 1) * (layer.max() + 2) + layer[post] + 1
+
+
 def _random_links(n, m, rng):
     key = np.empty(0, np.int64)
     while len(key) < m:
@@ -91,6 +111,8 @@ def sample(net: Network, family: str, seed: int) -> Network:
     elif family == "N7":
         position = net.nodes[["pos_x", "pos_y", "pos_z"]].to_numpy(float) * VOXEL_UM
         post, _ = swap_partners(pre, post, position, rng, kind=blueprint(net.nodes, pre, post))
+    elif family == "N8":
+        post = rewire(pre, post, between_layers(net), net.n, rng)
     elif family == "N4":
         node_sign = np.zeros(net.n, np.int8)
         node_sign[pre] = sign

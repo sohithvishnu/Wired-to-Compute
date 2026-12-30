@@ -3,6 +3,18 @@
 Is the wiring of the fruit fly's brain special? We compare it with shuffled
 copies of itself: in structure, in what it can do, and in how it breaks.
 
+![The neurons that steer, drawn with their real shapes](figures/portrait_female.jpg)
+
+*0.1% of the neurons between eye and body carry 61% of the steering. These are
+their real shapes: neurons that bring news from the eye (violet), central
+neurons and neurons coming up from the body (amber), and the outputs that matter
+most (pink). Shapes: FlyWire v783; brain surface: navis-flybrains.*
+
+![Metro map of the routes from the eye to the outputs](figures/metro.png)
+
+*In the real brain no output hears from the eye directly. Give every neuron the
+same number of links but random partners, and more than half of them do.*
+
 The predictions, written before every round of runs, are in
 `notes/wp3_wp4_plan.md`.
 
@@ -78,10 +90,14 @@ worker needs about 1 GB of memory (2.2 GB for the memory task).
 | Script in `experiments/` | Question |
 |---|---|
 | `wp2_shortcuts.py` | Does steering improve if a few links are rewired at random? |
+| `wp2_layers.py` | The control: the same rewiring, but no route from the eye may get shorter |
 | `wp2_tradeoff.py` | Do these shortcuts cost memory? |
+| `wp2_pong_repeat.py` | Do the scores of the real brain hold in fresh games? |
+| `wp2_senses.py` | The same task through six senses: does distance decide there too? |
 | `wp3_percolation.py` | How does the network fall apart when neurons or links go? |
 | `wp3_theory.py` | Percolation formula, driver neurons, other senses, lost synapses |
 | `wp3_damage.py` | Which neurons does steering depend on, and which measure predicts it? |
+| `wp3_minimal.py` | How few neurons are enough to steer? |
 | `wp3_rescue.py` | Can a second injury repair the first? |
 | `wp4_innate.py` | What does the wiring do without any training? |
 | `wp4_biology.py` | Escape direction and motion detectors, against known biology |
@@ -90,16 +106,19 @@ worker needs about 1 GB of memory (2.2 GB for the memory task).
 | `wp4_learning.py` | How much training does each wiring need? |
 | `wp4_settings.py` | In how many of 80 random model settings does each verdict hold? |
 | `wp4_twobrains.py` | How alike are the female and the male brain? |
+| `wp4_transplant.py` | Does a readout trained on one brain steer the other? |
+| `wp4_mirror.py` | Is the mirror symmetry more than all outputs rising and falling together? |
+| `wp4_price.py` | What do shortcuts cost the abilities that need no training? |
+| `wp4_plan.py` | How short can the description of the wiring be, and can one brain be built from the other's plan? |
 | `wp5_flytasks.py` | Tasks that flies evolved for: chasing, seeing rotation |
 
-Not finished on 28 December 2026: `wp1_male.py`, `wp2_tradeoff.py`,
-`wp3_rescue.py`, `wp4_ladder.py`, `wp4_learning.py`, `wp4_settings.py`,
-`wp4_speeds.py`, `wp5_flytasks.py` and the steps `errors`, `control` and
-`senses` of `wp3_theory.py`. Their code is here; their results will follow.
-
-Figures: `wp34_figures.py`, `followup_figures.py`, `overview_figure.py` and
-`film.py` (the film of a signal crossing the brain). They draw from `results/`
-and take seconds, the film about a minute.
+Figures: `wp34_figures.py`, `followup_figures.py`, `overview_figure.py`,
+`metro.py` (shortest routes) and `film.py` (the film of a signal crossing the
+brain). They draw from `results/` and take seconds, the film about a minute.
+`portraits.py` draws the neurons with their real shapes, in the female and the
+male brain. It needs `data/neuron_shapes.py` first, which fetches about 330
+public skeletons (400 MB of traffic, 30 MB kept) and the results of
+`wp3_damage.py neurons` for both brains.
 
 `wp3_damage.py` has steps that build on each other: `neurons`, then `check`,
 `groups`, `extra` and `predict`. `wp3_rescue.py` needs `extra`.
@@ -116,8 +135,9 @@ and take seconds, the film about a minute.
 | N5 | N2, and how long the links of every neuron are |
 | N6 | N2, and the cell type and side of every link's receiver |
 | N7 | N5 and N6 together |
+| N8 | N2, and every neuron's distance from the eye: a link only moves to a receiver as many steps from L1-L3 as the old one, so no shortcut can appear |
 
-N0-N4 are in `src/nullmodels.py`, N5-N7 use the swaps in `src/spatial.py`.
+N0-N4 and N8 are in `src/nullmodels.py`, N5-N7 use the swaps in `src/spatial.py`.
 
 ### The male brain
 
@@ -127,5 +147,21 @@ N0-N4 are in `src/nullmodels.py`, N5-N7 use the swaps in `src/spatial.py`.
     BRAIN=male .venv/bin/python experiments/wp4_innate.py run 10 3
 
 `BRAIN=male` works for every `wp2` to `wp5` script and writes to
-`results/male/`. `THRESHOLD=10` raises the number of synapses a link needs
-(default 5) and writes to `results/male/threshold_10/`.
+`results/male/`.
+
+### Checks of our own choices
+
+Three settings repeat any of these scripts under another assumption, for either
+brain. They write to a folder of their own inside `results/` (or
+`results/male/`):
+
+* `THRESHOLD=10`: a link needs ten synapses instead of five (`threshold_10/`);
+* `GLUTAMATE=1`: glutamate counts as excitatory instead of inhibitory
+  (`glutamate_excitatory/`);
+* `EYE=10` or `EYE=2.5`: an eye twice as blurred or twice as sharp as our 5
+  degrees (`eye_10/`, `eye_2.5/`).
+
+    THRESHOLD=10 FAMILIES=N1,N2,N3 .venv/bin/python experiments/wp4_ladder.py run 3 8
+
+`FAMILIES` limits `wp4_ladder.py`, `wp4_speeds.py` and `wp5_flytasks.py` to some
+of the null models.

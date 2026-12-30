@@ -8,6 +8,7 @@ neurons     figures/wp3_neurons.png: how few neurons matter, and what predicts t
 innate      figures/wp4_innate.png: what the wiring does without training
 tuning      figures/wp4_tuning.png: the steering neurons' answer to a bar
 resilience  figures/wp3_resilience.png: the network holds together, steering does not
+minimal     figures/wp3_minimal.png: how few neurons are enough to steer
 escape      figures/wp4_escape.png: the map of the visual field on the escape neurons (both brains)
 
 BRAIN=male draws the same from results/male/ into figures/male_*.png.
@@ -303,7 +304,43 @@ def escape():
     save(fig, "wp4_escape")
 
 
+# ------------------------------------------------------- the smallest brain
+
+KEPT = {"random": ("picked at random", style.CONTEXT), "degree": ("most links", style.VIOLET),
+        "flow": ("on the route (most flow)", style.OCHRE), "effect": ("largest effect when silenced", style.INK)}
+
+
+def minimal():
+    data = pd.read_csv(RESULTS / "wp3_minimal.csv")
+    whole = pd.read_csv(RESULTS / "wp3_lesions.csv").query("family == 'real' and strategy == 'intact'")
+    shares = sorted(data.share.unique())
+    fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.5), layout="constrained", sharey=True)
+    for ax, column, full, title in ((axes[0], "trained_again", whole.retrained.mean(), "Outputs trained again for the small brain"),
+                                    (axes[1], "same_readout", whole.acute.mean(), "Outputs as trained on the whole brain")):
+        for picked, (label, colour) in KEPT.items():
+            block = data[data.picked_by == picked].groupby("share")[column]
+            x, y = [*shares, 1.0], [*block.mean(), full]
+            ax.plot(x, y, color=colour, marker="o", ms=4.2, mec="white", mew=0.6, label=label, zorder=3 + (picked == "effect"))
+            if picked == "random":
+                ax.fill_between(x, [*block.min(), full], [*block.max(), full], color=colour, alpha=0.25, lw=0)
+        ax.axhline(85.4, color=style.SECONDARY, lw=0.9, ls=style.REFERENCE)
+        ax.axhline(full, color=style.REAL, lw=1.1, ls=style.REFERENCE)
+        ax.set_xscale("log")
+        ax.set_xticks([*shares, 1.0], [f"{100 * v:g}%" for v in (*shares, 1.0)])
+        ax.minorticks_off()
+        ax.set(title=title, xlabel="share of the 119,432 inner neurons that is left", ylim=(0, 118))
+    axes[0].set_ylabel("steering error (degrees, lower is better)")
+    axes[0].text(1.0, 88, "no steering at all", color=style.SECONDARY, fontsize=8, ha="right")
+    axes[0].text(shares[0], whole.retrained.mean() - 7.5, "whole brain", color=style.REAL, fontsize=8, ha="left")
+    axes[0].legend(loc="upper right", bbox_to_anchor=(1.0, 0.71))
+    best = data[(data.picked_by == "effect") & (data.share == 0.01)].iloc[0]
+    axes[0].annotate(f"{best.neurons:,.0f} neurons:\n{best.trained_again:.0f}°", (0.01, best.trained_again), (0.0125, 7), fontsize=8,
+                     color=style.INK, arrowprops={"arrowstyle": "-", "color": style.SECONDARY, "lw": 0.7})
+    save(fig, "wp3_minimal")
+
+
 FIGURES = {"shortcuts": (shortcuts, ["wp2_shortcuts.csv"]),
+           "minimal": (minimal, ["wp3_minimal.csv", "wp3_lesions.csv"]),
            "fragility": (fragility, ["wp3_lesions.csv", "wp3_extra.csv", "wp3_percolation.csv"]),
            "neurons": (neurons, ["wp3_neurons.csv.gz", "wp3_concentration.csv"]),
            "innate": (innate, ["wp4_innate.csv"]),

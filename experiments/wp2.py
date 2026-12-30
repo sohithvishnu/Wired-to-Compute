@@ -47,13 +47,20 @@ from tasks.common import Brain, tile                     # noqa: E402
 
 # BRAIN=male runs any experiment on the male brain instead of FlyWire's female
 # (src/male.py), with its results in results/male/. THRESHOLD changes the
-# number of synapses that make a link.
+# number of synapses that make a link. GLUTAMATE=1 counts glutamate as
+# excitatory instead of inhibitory. EYE=10 makes the eye twice as blurred and its
+# screen twice as coarse (2.5: twice as sharp and fine).
 BRAIN = os.environ.get("BRAIN", "female")
 THRESHOLD = int(os.environ.get("THRESHOLD", 5))
+GLUTAMATE = int(os.environ.get("GLUTAMATE", -1))
+BLUR = float(os.environ.get("EYE", 5))  # degrees
 OUT = ROOT / "results" / "male" if BRAIN == "male" else ROOT / "results"
 OUT = OUT if THRESHOLD == 5 else OUT / f"threshold_{THRESHOLD}"
+OUT = OUT if GLUTAMATE == -1 else OUT / "glutamate_excitatory"
+OUT = OUT if BLUR == 5 else OUT / f"eye_{BLUR:g}"
 OUT.mkdir(parents=True, exist_ok=True)
-CACHE = ROOT / "data" / "cache" / f"{'male_' if BRAIN == 'male' else ''}visual_to_motor_{THRESHOLD}.pkl"
+CACHE = ROOT / "data" / "cache" / (f"{'male_' if BRAIN == 'male' else ''}visual_to_motor_{THRESHOLD}"
+                                   f"{'' if GLUTAMATE == -1 else '_glutamate_excitatory'}.pkl")
 FAMILIES = ("N0", "N1", "N2", "N3", "N4")
 # From a sweep of 0.5-8 on the real network and one N1 sample (9 Dec): the real
 # network is best near 2, N1 at 0.5 (the edge), and 4-8 is near chance for both.
@@ -105,11 +112,11 @@ def setup():
     else:
         from male import male_network
         whole = male_network if BRAIN == "male" else neuron_network
-        net = simple(visual_to_motor(whole(THRESHOLD)))
+        net = simple(visual_to_motor(whole(THRESHOLD, GLUTAMATE)))
         CACHE.parent.mkdir(exist_ok=True)
         CACHE.write_bytes(pickle.dumps(net))
     outputs = np.flatnonzero(net.nodes.super_class == "descending")
-    return net, Eye(net), outputs  # the same eye and outputs for every network
+    return net, Eye(net, resolution=BLUR, acceptance=BLUR), outputs  # the same eye and outputs for every network
 
 
 def null_network(family, seed):

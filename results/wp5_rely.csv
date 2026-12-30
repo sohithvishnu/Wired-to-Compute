@@ -1,0 +1,135 @@
+task,silenced,draw,neurons,rho,error
+chase,nothing,0,0,0.1,40.560104701826056
+chase,LC10,0,813,0.1,40.04563409777343
+chase,LC10a,0,234,0.1,38.92125778481068
+chase,LC4 and LPLC2,0,314,0.1,55.49300654083252
+chase,T4 and T5,0,12006,0.1,49.23701536880035
+chase,HS and VS,0,38,0.1,42.298996171616594
+chase,LC9,0,179,0.1,41.574259792112855
+chase,"random, as many as LC10",0,813,0.1,44.63797697551816
+chase,"random, as many as LC10",1,813,0.1,47.68148542809801
+chase,"random, as many as LC10",2,813,0.1,43.64534194542007
+chase,"random, as many as LC10",3,813,0.1,49.11640706562933
+chase,"random, as many as LC10",4,813,0.1,65.03630011999687
+chase,"random, as many as LC10",5,813,0.1,43.5315595225278
+chase,"random, as many as LC10",6,813,0.1,40.91914221050407
+chase,"random, as many as LC10",7,813,0.1,41.39808042512082
+chase,"random, as many as LC10",8,813,0.1,41.79698060535626
+chase,"random, as many as LC10",9,813,0.1,43.5189035734995
+chase,"random, as many as LC10",10,813,0.1,52.1890011247976
+chase,"random, as many as LC10",11,813,0.1,49.11833568828049
+chase,"random, as many as LC10",12,813,0.1,54.19284806990813
+chase,"random, as many as LC10",13,813,0.1,42.22998928504241
+chase,"random, as many as LC10",14,813,0.1,49.6822887646669
+chase,"random, as many as LC10",15,813,0.1,53.60635896000783
+chase,"random, as many as LC10",16,813,0.1,71.86543144430921
+chase,"random, as many as LC10",17,813,0.1,49.7061509892044
+chase,"random, as many as LC10",18,813,0.1,48.722880462683406
+chase,"random, as many as LC10",19,813,0.1,50.58138134632931
+chase,"random, as many as LC10a",0,234,0.1,39.61977488887631
+chase,"random, as many as LC10a",1,234,0.1,39.38841704965132
+chase,"random, as many as LC10a",2,234,0.1,41.03671690839142
+chase,"random, as many as LC10a",3,234,0.1,39.365480332119645
+chase,"random, as many as LC10a",4,234,0.1,43.581477976467326
+chase,"random, as many as LC10a",5,234,0.1,39.49099616264842
+chase,"random, as many as LC10a",6,234,0.1,49.657260808390426
+chase,"random, as many as LC10a",7,234,0.1,42.14881985221221
+chase,"random, as many as LC10a",8,234,0.1,41.095355573605914
+chase,"random, as many as LC10a",9,234,0.1,42.91703423479292
+chase,"random, as many as LC10a",10,234,0.1,47.89504263718855
+chase,"random, as many as LC10a",11,234,0.1,40.0454931388586
+chase,"random, as many as LC10a",12,234,0.1,41.74198767370167
+chase,"random, as many as LC10a",13,234,0.1,43.60854130969183
+chase,"random, as many as LC10a",14,234,0.1,43.84320235661308
+chase,"random, as many as LC10a",15,234,0.1,47.16594394270608
+chase,"random, as many as LC10a",16,234,0.1,40.440622610610845
+chase,"random, as many as LC10a",17,234,0.1,44.00188936073735
+chase,"random, as many as LC10a",18,234,0.1,36.517289892822404
+chase,"random, as many as LC10a",19,234,0.1,50.30879986151254
+chase,"random, as many as LC4 and LPLC2",0,314,0.1,55.95934242733697
+chase,"random, as many as LC4 and LPLC2",1,314,0.1,46.19810984735004
+chase,"random, as many as LC4 and LPLC2",2,314,0.1,40.91965481429891
+chase,"random, as many as LC4 and LPLC2",3,314,0.1,41.46760697336885
+chase,"random, as many as LC4 and LPLC2",4,314,0.1,37.90395035413784
+chase,"random, as many as LC4 and LPLC2",5,314,0.1,40.85336976538332
+chase,"random, as many as LC4 and LPLC2",6,314,0.1,39.780405298115355
+chase,"random, as many as LC4 and LPLC2",7,314,0.1,47.815381239121855
+chase,"random, as many as LC4 and LPLC2",8,314,0.1,44.4767392775221
+chase,"random, as many as LC4 and LPLC2",9,314,0.1,42.25985795513194
+chase,"random, as many as LC4 and LPLC2",10,314,0.1,44.67781122199183
+chase,"random, as many as LC4 and LPLC2",11,314,0.1,37.7395164762148
+chase,"random, as many as LC4 and LPLC2",12,314,0.1,43.35384689872082
+chase,"random, as many as LC4 and LPLC2",13,314,0.1,41.0742609352849
+chase,"random, as many as LC4 and LPLC2",14,314,0.1,51.04280247893341
+chase,"random, as many as LC4 and LPLC2",15,314,0.1,44.14080164520867
+chase,"random, as many as LC4 and LPLC2",16,314,0.1,43.45762401543156
+chase,"random, as many as LC4 and LPLC2",17,314,0.1,43.519041709050285
+chase,"random, as many as LC4 and LPLC2",18,314,0.1,44.87818413518469
+chase,"random, as many as LC4 and LPLC2",19,314,0.1,48.78712056793954
+bar,nothing,0,0,0.25,22.677369930610336
+bar,LC10,0,813,0.25,27.709989078784456
+bar,LC10a,0,234,0.25,25.08017593304075
+bar,LC4 and LPLC2,0,314,0.25,28.71733048806518
+bar,T4 and T5,0,12006,0.25,38.75433421660434
+bar,HS and VS,0,38,0.25,31.761688387728526
+bar,LC9,0,179,0.25,22.33746413400117
+bar,"random, as many as LC10",0,813,0.25,38.1183311513184
+bar,"random, as many as LC10",1,813,0.25,38.339763835497614
+bar,"random, as many as LC10",2,813,0.25,47.85685283759485
+bar,"random, as many as LC10",3,813,0.25,65.82372902701891
+bar,"random, as many as LC10",4,813,0.25,73.65348376616494
+bar,"random, as many as LC10",5,813,0.25,45.14234316861066
+bar,"random, as many as LC10",6,813,0.25,39.15662787804312
+bar,"random, as many as LC10",7,813,0.25,52.09814625279894
+bar,"random, as many as LC10",8,813,0.25,34.37360040594566
+bar,"random, as many as LC10",9,813,0.25,31.041464096534845
+bar,"random, as many as LC10",10,813,0.25,87.49214716559268
+bar,"random, as many as LC10",11,813,0.25,72.21443197110712
+bar,"random, as many as LC10",12,813,0.25,71.532792859526
+bar,"random, as many as LC10",13,813,0.25,75.55247914473617
+bar,"random, as many as LC10",14,813,0.25,39.829547782218164
+bar,"random, as many as LC10",15,813,0.25,89.25994269455585
+bar,"random, as many as LC10",16,813,0.25,55.32937172122563
+bar,"random, as many as LC10",17,813,0.25,49.3740924362758
+bar,"random, as many as LC10",18,813,0.25,55.88524859405358
+bar,"random, as many as LC10",19,813,0.25,38.501419898090184
+bar,"random, as many as LC10a",0,234,0.25,32.69825143481337
+bar,"random, as many as LC10a",1,234,0.25,24.225080969954387
+bar,"random, as many as LC10a",2,234,0.25,84.91923098650277
+bar,"random, as many as LC10a",3,234,0.25,26.132437592560564
+bar,"random, as many as LC10a",4,234,0.25,31.22458640793087
+bar,"random, as many as LC10a",5,234,0.25,22.80354972802416
+bar,"random, as many as LC10a",6,234,0.25,42.99833898545584
+bar,"random, as many as LC10a",7,234,0.25,34.85986930820926
+bar,"random, as many as LC10a",8,234,0.25,26.812156031098038
+bar,"random, as many as LC10a",9,234,0.25,25.953514947633266
+bar,"random, as many as LC10a",10,234,0.25,33.62313480689899
+bar,"random, as many as LC10a",11,234,0.25,48.16828280466497
+bar,"random, as many as LC10a",12,234,0.25,24.868794421730325
+bar,"random, as many as LC10a",13,234,0.25,27.14054574934019
+bar,"random, as many as LC10a",14,234,0.25,45.82713781357938
+bar,"random, as many as LC10a",15,234,0.25,28.691339313732904
+bar,"random, as many as LC10a",16,234,0.25,24.75179151405752
+bar,"random, as many as LC10a",17,234,0.25,43.9248308875263
+bar,"random, as many as LC10a",18,234,0.25,25.025750706274515
+bar,"random, as many as LC10a",19,234,0.25,49.263979126906904
+bar,"random, as many as LC4 and LPLC2",0,314,0.25,25.38440199361497
+bar,"random, as many as LC4 and LPLC2",1,314,0.25,44.04716101260088
+bar,"random, as many as LC4 and LPLC2",2,314,0.25,32.04511751530775
+bar,"random, as many as LC4 and LPLC2",3,314,0.25,42.27403949113648
+bar,"random, as many as LC4 and LPLC2",4,314,0.25,32.45027417566941
+bar,"random, as many as LC4 and LPLC2",5,314,0.25,23.410267935188568
+bar,"random, as many as LC4 and LPLC2",6,314,0.25,35.630377206656355
+bar,"random, as many as LC4 and LPLC2",7,314,0.25,31.76867399900204
+bar,"random, as many as LC4 and LPLC2",8,314,0.25,28.467594381856383
+bar,"random, as many as LC4 and LPLC2",9,314,0.25,25.0928440368449
+bar,"random, as many as LC4 and LPLC2",10,314,0.25,66.16227021579314
+bar,"random, as many as LC4 and LPLC2",11,314,0.25,54.01818997134258
+bar,"random, as many as LC4 and LPLC2",12,314,0.25,32.028092422686775
+bar,"random, as many as LC4 and LPLC2",13,314,0.25,43.20018996846183
+bar,"random, as many as LC4 and LPLC2",14,314,0.25,23.398715602141607
+bar,"random, as many as LC4 and LPLC2",15,314,0.25,76.34260835528002
+bar,"random, as many as LC4 and LPLC2",16,314,0.25,50.94445106361652
+bar,"random, as many as LC4 and LPLC2",17,314,0.25,25.30079956038731
+bar,"random, as many as LC4 and LPLC2",18,314,0.25,75.6689156374763
+bar,"random, as many as LC4 and LPLC2",19,314,0.25,32.05258475699834

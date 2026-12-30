@@ -1,0 +1,25 @@
+strength matched by,score,family,settings,wins,median advantage
+input,trained steering,N1,40,0.0,-26.127096136633845
+input,"left-right mirror symmetry, untrained",N1,40,0.925,0.46655941335484385
+input,"DNa02 follows the bar, untrained",N1,40,0.825,0.7744763098119175
+input,"dedicated escape route, untrained",N1,40,1.0,0.9955664148548509
+input,trained steering,N3,40,0.175,-3.8039003310593023
+input,"left-right mirror symmetry, untrained",N3,40,0.925,0.4392606280744076
+input,"DNa02 follows the bar, untrained",N3,40,0.85,0.6230914538120793
+input,"dedicated escape route, untrained",N3,40,1.0,0.7192230988636028
+input,trained steering,N4,40,0.925,5.723677312937306
+input,"left-right mirror symmetry, untrained",N4,40,1.0,0.4793788880104989
+input,"DNa02 follows the bar, untrained",N4,40,0.8,0.8681631325902459
+input,"dedicated escape route, untrained",N4,40,1.0,0.04064654492439339
+radius,trained steering,N1,40,0.3,-10.423193487105461
+radius,"left-right mirror symmetry, untrained",N1,40,0.975,0.4774256011005491
+radius,"DNa02 follows the bar, untrained",N1,40,0.925,0.7750431763037403
+radius,"dedicated escape route, untrained",N1,40,1.0,0.9822187704395533
+radius,trained steering,N3,40,0.375,-3.184126569245577
+radius,"left-right mirror symmetry, untrained",N3,40,0.975,0.44024776589746273
+radius,"DNa02 follows the bar, untrained",N3,40,0.9,0.6794207943354049
+radius,"dedicated escape route, untrained",N3,40,1.0,0.7263988553262799
+radius,trained steering,N4,40,0.875,6.910488197265997
+radius,"left-right mirror symmetry, untrained",N4,40,1.0,0.4824474389970419
+radius,"DNa02 follows the bar, untrained",N4,40,0.8,0.8654321895899211
+radius,"dedicated escape route, untrained",N4,40,1.0,0.0407335864404314

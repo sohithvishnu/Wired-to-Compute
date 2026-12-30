@@ -1,0 +1,12 @@
+property,N1,N2,N3,real
+long routes from eye to outputs,0,0,0.5564,1
+short wires,-0,-0,0.9023,1
+local clusters,0,0,0.4432,1
+two-way links,0,0,0.3073,1
+"poor trained steering, fixed noise",0,-0.009938,0.5134,1
+"poor trained steering, relative noise",0,-0.005017,0.3808,1
+left-right mirror symmetry,0,0.03453,-0.02836,1
+DNa02 follows the bar,-0,-0.1785,2.722,1
+dedicated escape route,-0,0.06675,-0.1348,1
+front-to-rear map of the escape route,0,0,0.06025,1
+T4 and T5 prefer their direction,0,0.4332,0.3776,1

@@ -18,7 +18,7 @@ from networks import Network
 VOXEL_NM = np.array([4.0, 4.0, 40.0])
 AZIMUTH = (-15.0, 150.0)    # degrees for the right eye, front to back
 ELEVATION = (-60.0, 75.0)   # degrees, bottom to top
-ACCEPTANCE = 5.0            # degrees, Gaussian sigma of one column
+ACCEPTANCE = 5.0            # degrees, Gaussian sigma of one column (the blur of the eye)
 
 
 def _flat_coordinates(position: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -84,15 +84,15 @@ class Eye:
     """
 
     def __init__(self, net: Network, types=("L1", "L2", "L3"), sign=-1.0,
-                 resolution: float = 5.0):
+                 resolution: float = 5.0, acceptance: float = ACCEPTANCE):
         self.azimuth = np.arange(-180 + resolution / 2, 180, resolution)
         self.elevation = np.arange(-60 + resolution / 2, 75, resolution)
         self.shape = (len(self.elevation), len(self.azimuth))
         self.index, self.az, self.el = column_directions(net, types)
 
         d_az = (self.azimuth[None, :] - self.az[:, None] + 180) % 360 - 180
-        g_az = np.exp(-0.5 * (d_az / ACCEPTANCE) ** 2)
-        g_el = np.exp(-0.5 * ((self.elevation[None, :] - self.el[:, None]) / ACCEPTANCE) ** 2)
+        g_az = np.exp(-0.5 * (d_az / acceptance) ** 2)
+        g_el = np.exp(-0.5 * ((self.elevation[None, :] - self.el[:, None]) / acceptance) ** 2)
         kernel = (g_el[:, :, None] * g_az[:, None, :]).reshape(len(self.index), -1)
         kernel /= kernel.sum(axis=1, keepdims=True)
         kernel[kernel < 1e-4] = 0

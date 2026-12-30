@@ -1,6 +1,8 @@
 # WP2 (function): what the robustness and mechanism runs show
 
-Shivamm, 14–16 December 2026. Issues B1 (robustness), B2/B3 (20 nulls per
+Shivamm, 14–16 December 2026. Corrected on 30 December: the scores of the
+real network now rest on eight fresh runs (see "The real network in fresh
+runs"). Issues B1 (robustness), B2/B3 (20 nulls per
 family, and a rerun at a second noise level) and part of B4 (decoding,
 memory). All numbers are from the scripts
 below; rerun them to reproduce.
@@ -9,7 +11,7 @@ below; rerun them to reproduce.
 
 On the bar task, a readout from the descending neurons steers far worse on the
 real network than on degree-preserving nulls: a mean error of 57° against 12°
-for N1. A readout from all neurons scores about the same on every network,
+for N1 in the first run (37° in fresh runs, see below). A readout from all neurons scores about the same on every network,
 around 10–11°. So the information is in the network but does not reach the
 outputs as well. Pong shows the same pattern.
 
@@ -20,7 +22,7 @@ null family (15 Dec, 4.8 h, no failures). `results/wp2_summary.csv` holds
 every comparison. The tests are Crawford–Howell t-tests, Holm-corrected over
 the five families within each task and readout.
 
-Descending readout (the main one):
+Descending readout (the main one), first run:
 
 | Task (score) | real | N0 | N1 | N2 | N3 | N4 | eye only | ideal | no control |
 |---|---|---|---|---|---|---|---|---|---|
@@ -36,12 +38,54 @@ All-neuron readout:
 | Pong | 0.44 | 0.49 | 0.48 | 0.48 | 0.46 | 0.39 |
 | Pong, hidden | 0.40 | 0.40 | 0.39 | 0.40 | 0.40 | 0.37 |
 
-1. **The same order on all three tasks.** At the descending neurons it is
-   N0 ≈ N1 ≈ N2 > N3 > real > N4; on hidden-ball Pong, real ≈ N3. The real
-   network is worse than N0–N2 on every task (Holm p ≤ 0.014). It is worse
-   than N3 on bar and Pong (p < 1e-11 and p = 0.03). It is better than N4 on
-   Pong (p = 0.03), and on bar and hidden-ball Pong the difference from N4
-   is not significant (p = 0.13 and 0.065).
+### The real network in fresh runs (29 December)
+
+In the tables above every network was trained and tested once. Over 20 networks
+the luck of one run averages out; for the one real network it does not. So the
+real network was trained and tested eight more times on every task and at both
+noise levels, with new noise, new training episodes and new test episodes, at the
+rho it had chosen (`experiments/wp2_pong_repeat.py`; `results/wp2_repeats.csv`,
+`results/wp2_pong_repeat.csv`).
+
+| Task, noise | first run | eight fresh runs: mean (lowest to highest) | N0–N2 | N3 | N4 |
+|---|---|---|---|---|---|
+| Bar, fixed (°, lower is better) | 56.9 | **37.5** (30.8 to 47.1) | 11.1–11.8 | 27.6 | 65.5 |
+| Bar, relative (°) | 22.7 | **23.2** (20.4 to 24.9) | 10.8–10.9 | 16.4 | 25.8 |
+| Pong, fixed (share returned) | 0.27 | **0.33** (0.28 to 0.36) | 0.46–0.47 | 0.34* | 0.21* |
+| Pong, relative | 0.39 | **0.37** (0.33 to 0.41) | 0.48 | 0.43 | 0.36 |
+| Hidden Pong, fixed | 0.28 | **0.23** (0.21 to 0.24) | 0.35–0.36 | 0.29 | 0.22 |
+| Hidden Pong, relative | 0.35 | **0.33** (0.29 to 0.38) | 0.37 | 0.34 | 0.32 |
+
+\* fresh as well: every N3 and N4 network played four more times.
+
+* **The first bar score with fixed noise was a bad draw.** 56.9° lies outside the
+  range of all eight fresh runs. That run scored 33° on its validation episodes
+  and 57° on its test episodes. The same test episodes also cost the N4 networks
+  11° compared with validation, N3 only 2° and N0–N2 nothing: they seem hard
+  for networks with long routes.
+* **The verdicts stay.** The real network is worse than N0–N2 on the bar and at
+  Pong, at both noise levels (Holm p ≤ 0.007), and worse than N3 on the bar (Holm
+  p ≤ 1e-4). At Pong with fixed noise it is level with N3 (p = 0.86); we first
+  wrote that it was worse (0.27 against 0.34), which was another bad draw. With
+  relative noise it is a little below N3 (Holm p = 0.03), but there the N3
+  networks played other games, so we do not lean on it. At
+  hidden Pong with fixed noise it does no better than doing nothing (0.22), and
+  with relative noise nothing separates the networks.
+* **For sizes, use relative noise.** Those scores hardly move between runs
+  (23.2°, standard deviation 1.6°). With fixed noise the size of the gap depends
+  on the episodes.
+* **Still open.** The settings of B1, the shortcuts and the ladder of null models
+  use the first run's episodes. Within each of these tables all networks face the
+  same episodes, so their order is fair, but with fixed noise the errors of
+  networks with long routes (real, N4, N6, N7, N8) are probably too high. The null
+  networks have to play the fresh episodes too. Until then the comparison with N4
+  on the bar stays open.
+
+1. **Nearly the same order on all three tasks.** At the descending neurons it
+   is N0 ≈ N1 ≈ N2 > N3 > real > N4 on the bar; at Pong the real network is level
+   with N3. In the first run it is worse than N0–N2 on every task (Holm
+   p ≤ 0.014), and the fresh runs agree for the bar and for Pong. It is better than
+   N4 at Pong (p = 1e-6).
 2. **The order follows the distance from the eye** (see "Why" below). N0–N2
    put the outputs 1.5 steps from the eye, N3 2.9 and the real network 3.6.
    N4 keeps the real distance but shuffles which neurons inhibit, and it does
@@ -76,7 +120,7 @@ Caveats for the report:
   where the real network is worse the gap is, if anything, underestimated.
   Only the comparisons with N4 on the two Pong tasks could move.
 
-## B2 at a second noise level: relative readout noise (done 16 Dec)
+## B2 at a second noise level: relative readout noise (done 16 Dec, first run)
 
 `experiments/wp2_relative.py run 10 6` reruns the whole WP2 grid with the
 readout noise set to 10% of each neuron's own spread (measured on noise-free
@@ -107,8 +151,9 @@ Relative noise, 10 nulls per family:
    network is still worse than N0–N2 on bar (22.7° against 10.8–10.9°) and
    Pong (0.39 against 0.48), and worse than N3 on bar (16.4°). Holm p: bar
    ≤ 6e-6 against N0–N3, Pong 0.022 against N0–N2. The bar gap to N1 shrinks
-   from 45° to 12°, as B1 predicted (22.8° there).
-2. **The order is unchanged:** N0 ≈ N1 ≈ N2 > N3 > real > N4 on bar and Pong.
+   from 45° (26° in fresh runs) to 12°, as B1 predicted (22.8° there).
+2. **The order is unchanged:** N0 ≈ N1 ≈ N2 > N3 > real > N4 on bar and Pong
+   (on Pong the step from N3 to the real network is not significant).
    N4 is still the worst on every task, but the real network is no longer
    significantly better than it (p ≥ 0.067; with absolute noise it was, on
    Pong).
@@ -135,7 +180,9 @@ Relative noise, 10 nulls per family:
 `experiments/wp2_robustness.py` reruns the bar task on the real network and
 3 samples each of N1 and N3. It changes one setting at a time around the WP2
 defaults (gain 5, leak alpha 0.3, readout noise 1e-3). Values are the mean
-|angle| in degrees: lower is better, and the ideal controller gets 9.7°.
+|angle| in degrees: lower is better, and the ideal controller gets 9.7°. All
+networks share the first run's episodes, which are hard for the real network (see
+"The real network in fresh runs").
 
 | Setting | Real | N1 | N3 | Real − N1 | Real − N3 |
 |---|---|---|---|---|---|

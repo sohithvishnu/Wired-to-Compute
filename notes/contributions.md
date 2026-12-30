@@ -53,6 +53,29 @@ statement at the end of the report is written from this log.
   input cells, and two fly tasks. Drew the overview figure and the film of a
   signal crossing the brain. Wrote a plain-language guide for the group and
   the README section for WP3 and WP4; tests in `tests/test_round2.py`.
+* **28 Dec.** Added predictions 40-48 and the scripts that test them: how few
+  neurons are enough to steer (`experiments/wp3_minimal.py`), one readout for
+  two brains (`experiments/wp4_transplant.py`), rewiring that creates no
+  shortcuts (`experiments/wp2_layers.py`), a null model that keeps every
+  neuron's distance from the eye (N8), and fresh games for Pong
+  (`experiments/wp2_pong_repeat.py`). Drew the neurons with their real shapes
+  (`data/neuron_shapes.py`, `experiments/portraits.py`) and the metro map of the
+  shortest routes (`experiments/metro.py`). Set up the LaTeX report in the
+  course's template. Checked the spiking-model branch: its tests pass and its
+  numbers can be rebuilt. Started a night of runs: more copies, the male brain,
+  80 model settings, two checks of our own choices.
+* **29 Dec.** Analysed the runs against predictions 1-48: about half came out as
+  written, 10 were wrong. Dropped the claim that the real wiring is worse than N3
+  at Pong, because it did not hold in fresh games. Found a mistake of my own in
+  the memory trade-off (N5 and N6 were measured on the wrong wiring), fixed it,
+  added a test and measured them again. Wrote predictions 49-68 for round 6 (what
+  is written in the wiring, how short its description can be, what shortcuts
+  cost), the scripts for it (`wp4_mirror.py`, `wp4_price.py`, `wp4_plan.py`,
+  `wp2_senses.py`) and `tests/test_round6.py`, and ran them.
+* **30 Dec.** Read the results of round 6. Eight fresh runs showed that the bar
+  error of the real network with fixed noise (56.9 degrees) was a bad draw: the
+  mean is 37.5. Corrected it in `notes/wp2_function.md`; the order of the networks
+  stays.
 
 ## Chloe
 

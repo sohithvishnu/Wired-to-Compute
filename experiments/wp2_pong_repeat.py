@@ -1,0 +1,172 @@
+"""WP2: do the scores of the real brain hold in fresh games?
+
+    .venv/bin/python experiments/wp2_pong_repeat.py run [repeats] [workers]
+    .venv/bin/python experiments/wp2_pong_repeat.py first      # the real brain, first run again
+    .venv/bin/python experiments/wp2_pong_repeat.py others [repeats] [workers]
+    .venv/bin/python experiments/wp2_pong_repeat.py report
+
+The real network chose rho 2 for Pong, where small differences grow. On
+Sohith's computer rounding alone moved its share of returned balls from 0.27
+to 0.31 (`pong_html` in visuals.py); on the Mac that made our tables, `first`
+gives the stored 0.2663 again, with one and with three BLAS threads. The
+difference to N3 is significant at 0.27 and not at 0.31.
+
+So the real network and all N3 and N4 copies are trained, validated and tested
+again, with new noise, new training games and new test games in every repeat.
+All networks of one repeat get the same games. rho stays as chosen in
+results/wp2_tasks.csv. A network's score is the mean of its repeats; the first
+run is not part of it, so this is an independent repeat. The prediction is
+number 48 in notes/wp3_wp4_plan.md.
+
+`others` repeats every other score of the real network in the same way: the bar
+and hidden Pong at both noise levels, and Pong at relative noise (prediction
+60). They are compared with the first run of the null networks, where every
+network was scored once; a single run only widens the spread of the nulls.
+
+Outputs: results/wp2_pong_repeat.csv and results/wp2_repeats.csv. `run` and
+`others` are resumable.
+"""
+
+from __future__ import annotations
+
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "experiments"))
+
+import wp2  # noqa: E402  (also puts src/ on the path)
+from wp2_relative import relative_noise  # noqa: E402
+
+FAMILIES = ("N3", "N4")  # the two families whose p-value lies close to 0.05
+PATH = wp2.OUT / "wp2_pong_repeat.csv"
+SEEDS, GAMES = dict(wp2.SEEDS), dict(wp2.TASKS["pong"].seeds)
+OTHERS = (("bar", "absolute"), ("bar", "relative"), ("pong", "relative"), ("pong_hidden", "absolute"),
+          ("pong_hidden", "relative"))
+FIRST = {"absolute": "wp2_tasks.csv", "relative": "wp2_tasks_relative.csv"}
+GAMES_OF = {name: dict(task.seeds) for name, task in wp2.TASKS.items()}
+
+
+def first_run():
+    t = pd.read_csv(wp2.OUT / "wp2_tasks.csv")
+    return t[(t.task == "pong") & (t.readout == "descending")].set_index(["family", "seed"])
+
+
+def play(job):
+    """Train, validate and test one network once. Repeat 0 is the first run."""
+    family, seed, rho, repeat = job
+    task = wp2.TASKS["pong"]
+    wp2.SEEDS.update({k: v + 1000 * repeat for k, v in SEEDS.items()})
+    task.seeds = {k: v + 1000 * repeat for k, v in GAMES.items()}
+    _, _, outputs = wp2.setup()
+    error, penalty, readout, brain = wp2.fit_and_validate(task, wp2.weights(family, seed), outputs, rho)
+    return {"family": family, "seed": seed, "rho": rho, "repeat": repeat, "penalty": penalty,
+            "valid_error": error, "score": wp2.test(task, readout, brain)["score"].mean()}
+
+
+def run(repeats=4, workers=8):
+    rho = first_run().rho
+    jobs = [("real", 0, float(rho["real", 0]), k) for k in range(1, 2 * repeats + 1)]
+    jobs += [(f, s, float(rho[f, s]), k) for k in range(1, repeats + 1) for f in FAMILIES for s in rho[f].index]
+    rows = pd.read_csv(PATH).to_dict("records") if PATH.exists() else []
+    done = {(r["family"], r["seed"], r["repeat"]) for r in rows}
+    jobs = [j for j in jobs if (j[0], j[1], j[3]) not in done]
+    print(f"{len(jobs)} runs to do, {len(done)} done", flush=True)
+    start = time.perf_counter()
+    with ProcessPoolExecutor(workers) as pool:
+        for k, future in enumerate(as_completed([pool.submit(play, j) for j in jobs]), 1):
+            rows.append(future.result())
+            wp2.save_table(rows, PATH)
+            r = rows[-1]
+            print(f"{k}/{len(jobs)} {r['family']} {r['seed']}, repeat {r['repeat']}: "
+                  f"{r['score']:.3f} ({(time.perf_counter() - start) / 60:.1f} min)", flush=True)
+
+
+def first():
+    """The first run of the real network once more: it should give the stored score."""
+    stored = first_run().loc[("real", 0)]
+    again = play(("real", 0, float(stored.rho), 0))
+    print(f"real, first run: stored {stored.test_score:.4f}, again {again['score']:.4f}")
+
+
+def first_scores(name, kind):
+    t = pd.read_csv(wp2.OUT / FIRST[kind])
+    return t[(t.task == name) & (t.readout == "descending")].set_index(["family", "seed"])
+
+
+def play_other(job):
+    """The real network once more on one task and noise model, with new noise and new episodes."""
+    name, kind, rho, repeat = job
+    task = wp2.TASKS[name]
+    wp2.SEEDS.update({k: v + 1000 * repeat for k, v in SEEDS.items()})
+    task.seeds = {k: v + 1000 * repeat for k, v in GAMES_OF[name].items()}
+    _, _, outputs = wp2.setup()
+    w = wp2.weights("real", 0)
+    wp2.NOISE = relative_noise(task, w, outputs, rho) if kind == "relative" else 1e-3
+    error, penalty, readout, brain = wp2.fit_and_validate(task, w, outputs, rho)
+    return {"task": name, "noise": kind, "rho": rho, "repeat": repeat, "penalty": penalty, "valid_error": error,
+            "score": wp2.test(task, readout, brain)["score"].mean()}
+
+
+def others(repeats=8, workers=8):
+    path = wp2.OUT / "wp2_repeats.csv"
+    rows = pd.read_csv(path).to_dict("records") if path.exists() else []
+    done = {(r["task"], r["noise"], r["repeat"]) for r in rows}
+    jobs = [(name, kind, float(first_scores(name, kind).rho["real", 0]), k) for k in range(1, repeats + 1)
+            for name, kind in OTHERS if (name, kind, k) not in done]
+    print(f"{len(jobs)} runs to do, {len(done)} done", flush=True)
+    start = time.perf_counter()
+    with ProcessPoolExecutor(workers) as pool:
+        for k, future in enumerate(as_completed([pool.submit(play_other, j) for j in jobs]), 1):
+            rows.append(future.result())
+            wp2.save_table(rows, path)
+            r = rows[-1]
+            print(f"{k}/{len(jobs)} {r['task']} {r['noise']}, repeat {r['repeat']}: {r['score']:.3f} "
+                  f"({(time.perf_counter() - start) / 60:.1f} min)", flush=True)
+    report_others()
+
+
+def report_others():
+    """The mean of the fresh runs against the first run of every null family (Holm over the families)."""
+    new, rows = pd.read_csv(wp2.OUT / "wp2_repeats.csv"), []
+    for (name, kind), block in new.groupby(["task", "noise"]):
+        first, real, tested = first_scores(name, kind).test_score, block.score.mean(), []
+        for family in ("N0", "N1", "N2", "N3", "N4"):
+            tested.append({"task": name, "noise": kind, "first": first["real", 0], "repeats": len(block), "mean": real,
+                           "sd": block.score.std(), "low": block.score.min(), "high": block.score.max(), "family": family,
+                           "null_mean": first[family].mean(), "p": wp2.crawford_howell(real, first[family])[2]})
+        rows += [r | {"p_holm": p} for r, p in zip(tested, wp2.holm([r["p"] for r in tested]))]
+    table = pd.DataFrame(rows)
+    table.to_csv(wp2.OUT / "wp2_repeats_summary.csv", index=False)
+    print(table.round(4).to_string(index=False))
+
+
+def report():
+    if (wp2.OUT / "wp2_repeats.csv").exists():
+        report_others()
+    stored, new = first_run(), pd.read_csv(PATH)
+    spread = new.groupby(["family", "seed"]).score.std().groupby("family").mean()
+    mean = new.groupby(["family", "seed"]).score.mean()
+    real, rows = mean["real", 0], []
+    for family in FAMILIES:
+        first_nulls = stored.test_score[family]
+        rows.append({"family": family, "networks": len(mean[family]),
+                     "first_real": stored.test_score["real", 0], "first_mean": first_nulls.mean(),
+                     "first_p": wp2.crawford_howell(stored.test_score["real", 0], first_nulls)[2],
+                     "new_real": real, "new_mean": mean[family].mean(),
+                     "new_min": mean[family].min(), "new_max": mean[family].max(),
+                     "new_p": wp2.crawford_howell(real, mean[family])[2]})
+    out = pd.DataFrame(rows)
+    out["new_p_holm"] = wp2.holm(out.new_p)
+    print(out.round(4).to_string(index=False))
+    print("\nspread of one network between repeats (standard deviation):")
+    print(spread.round(4).to_string())
+
+
+if __name__ == "__main__":
+    command = sys.argv[1] if len(sys.argv) > 1 else "report"
+    {"run": run, "first": first, "others": others, "report": report}[command](*(int(a) for a in sys.argv[2:4]))

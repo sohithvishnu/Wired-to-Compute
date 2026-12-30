@@ -1,0 +1,169 @@
+test,trained_on,tested_on,rho,penalty,draw,error
+every setting,female,male,0.5,1.0,0,101.60275888478421
+every setting,female,male,0.5,10.0,0,99.84057359730032
+every setting,female,male,0.5,100.0,0,82.93964711502058
+every setting,female,male,0.5,1000.0,0,54.77513098570548
+across the midline,female,female,0.5,1.0,0,82.6833189118516
+across the midline,female,female,0.5,10.0,0,81.87046645761885
+across the midline,female,female,0.5,100.0,0,59.17643432122507
+across the midline,female,female,0.5,1000.0,0,43.34263054665148
+own,female,female,0.5,1.0,0,25.20575789047448
+own,female,female,0.5,10.0,0,24.111074713802644
+own,female,female,0.5,100.0,0,26.413126459724573
+own,female,female,0.5,1000.0,0,33.21369490880001
+every setting,female,male,1.0,1.0,0,104.40600938966887
+every setting,female,male,1.0,10.0,0,99.13115363312737
+every setting,female,male,1.0,100.0,0,87.00780951030671
+every setting,female,male,1.0,1000.0,0,50.031466147252715
+across the midline,female,female,1.0,1.0,0,88.8944445606315
+across the midline,female,female,1.0,10.0,0,82.30586717066294
+across the midline,female,female,1.0,100.0,0,75.69595350258078
+across the midline,female,female,1.0,1000.0,0,43.77901952802452
+own,female,female,1.0,1.0,0,25.9021546345028
+own,female,female,1.0,10.0,0,25.37037617897971
+own,female,female,1.0,100.0,0,28.03420491323679
+own,female,female,1.0,1000.0,0,34.42990728567681
+every setting,female,male,0.25,1.0,0,103.846568230399
+every setting,female,male,0.25,10.0,0,96.15428589277583
+every setting,female,male,0.25,100.0,0,55.56163464371535
+every setting,female,male,0.25,1000.0,0,43.63252497789712
+across the midline,female,female,0.25,1.0,0,82.17682195819029
+across the midline,female,female,0.25,10.0,0,67.30802484121259
+across the midline,female,female,0.25,100.0,0,53.06510557412419
+across the midline,female,female,0.25,1000.0,0,46.98519265306409
+own,female,female,0.25,1.0,0,24.790135159478485
+own,female,female,0.25,10.0,0,23.59085828109313
+own,female,female,0.25,100.0,0,25.320666468389927
+own,female,female,0.25,1000.0,0,31.873297195288878
+every setting,male,female,0.25,1.0,0,96.71608884844946
+every setting,male,female,0.25,10.0,0,92.00277334466357
+every setting,male,female,0.25,100.0,0,57.85045726380589
+every setting,male,female,0.25,1000.0,0,40.932264938482035
+across the midline,male,male,0.25,1.0,0,78.89627612838288
+across the midline,male,male,0.25,10.0,0,65.27692457346453
+across the midline,male,male,0.25,100.0,0,46.80611583135063
+across the midline,male,male,0.25,1000.0,0,44.66935293400903
+own,male,male,0.25,1.0,0,23.672545280532535
+own,male,male,0.25,10.0,0,23.409415747417256
+own,male,male,0.25,100.0,0,24.88934735199569
+own,male,male,0.25,1000.0,0,29.179125214596876
+every setting,male,female,0.5,1.0,0,74.75639598110146
+every setting,male,female,0.5,10.0,0,67.82299656770923
+every setting,male,female,0.5,100.0,0,53.30231323963828
+every setting,male,female,0.5,1000.0,0,44.9663096062884
+across the midline,male,male,0.5,1.0,0,88.13154868255705
+across the midline,male,male,0.5,10.0,0,80.39347284301157
+across the midline,male,male,0.5,100.0,0,51.506254566940946
+across the midline,male,male,0.5,1000.0,0,48.363917153991736
+own,male,male,0.5,1.0,0,24.29753377214235
+own,male,male,0.5,10.0,0,23.707030845808344
+own,male,male,0.5,100.0,0,25.33606851246177
+own,male,male,0.5,1000.0,0,30.04041834128709
+every setting,male,female,1.0,1.0,0,77.79497693387069
+every setting,male,female,1.0,10.0,0,75.93212159943877
+every setting,male,female,1.0,100.0,0,73.10369666061551
+every setting,male,female,1.0,1000.0,0,46.27867234604398
+across the midline,male,male,1.0,1.0,0,92.72439904828111
+across the midline,male,male,1.0,10.0,0,72.06204141466688
+across the midline,male,male,1.0,100.0,0,48.95839750198087
+across the midline,male,male,1.0,1000.0,0,40.93874148104459
+own,male,male,1.0,1.0,0,24.803036587249576
+own,male,male,1.0,10.0,0,24.61592342584185
+own,male,male,1.0,100.0,0,26.445294196623188
+own,male,male,1.0,1000.0,0,30.88243739744529
+trained on both,both,female,0.25,1.0,0,24.554207928383953
+trained on both,both,female,0.25,10.0,0,23.86190294743169
+trained on both,both,female,0.25,100.0,0,25.196830522273483
+trained on both,both,female,0.25,1000.0,0,30.736883878330694
+trained on both,both,female,0.25,1.0,1,24.160459567569582
+trained on both,both,female,0.25,10.0,1,23.461371485582696
+trained on both,both,female,0.25,100.0,1,25.44117853695933
+trained on both,both,female,0.25,1000.0,1,31.984408929383836
+trained on both,both,male,0.25,1.0,0,24.517347920377652
+trained on both,both,male,0.25,10.0,0,23.77540304288698
+trained on both,both,male,0.25,100.0,0,24.839639030034384
+trained on both,both,male,0.25,1000.0,0,29.1203901594747
+trained on both,both,male,0.25,1.0,1,24.04988675219861
+trained on both,both,male,0.25,10.0,1,23.913261072923078
+trained on both,both,male,0.25,100.0,1,26.83088929224944
+trained on both,both,male,0.25,1000.0,1,30.725495762326148
+trained on both,both,female,0.25,1.0,2,24.691984460662987
+trained on both,both,female,0.25,10.0,2,24.264838670018285
+trained on both,both,female,0.25,100.0,2,26.11968424790799
+trained on both,both,female,0.25,1000.0,2,30.466418164636814
+every setting,female,male,2.0,1.0,0,90.09031534012013
+every setting,female,male,2.0,10.0,0,84.03915462999967
+every setting,female,male,2.0,100.0,0,70.26380222208294
+every setting,female,male,2.0,1000.0,0,58.5811966181191
+across the midline,female,female,2.0,1.0,0,85.12625895086421
+across the midline,female,female,2.0,10.0,0,80.00684922311423
+across the midline,female,female,2.0,100.0,0,83.26935085023851
+across the midline,female,female,2.0,1000.0,0,56.04482244130524
+own,female,female,2.0,1.0,0,49.99527458583034
+own,female,female,2.0,10.0,0,48.02486722939623
+own,female,female,2.0,100.0,0,55.41962798725949
+own,female,female,2.0,1000.0,0,50.86301071546983
+trained on both,both,female,0.25,1.0,3,24.739641058962764
+trained on both,both,female,0.25,10.0,3,23.94241079921786
+trained on both,both,female,0.25,100.0,3,25.97313532792494
+trained on both,both,female,0.25,1000.0,3,32.12033028477471
+trained on both,both,male,0.25,1.0,2,22.744415476794142
+trained on both,both,male,0.25,10.0,2,23.546967558831717
+trained on both,both,male,0.25,100.0,2,24.89547317159819
+trained on both,both,male,0.25,1000.0,2,29.884985099882208
+trained on both,both,female,0.25,1.0,4,24.446165554084594
+trained on both,both,female,0.25,10.0,4,23.702758589131058
+trained on both,both,female,0.25,100.0,4,25.340248621589403
+trained on both,both,female,0.25,1000.0,4,30.961531983863466
+every setting,male,female,2.0,1.0,0,78.86757191066155
+every setting,male,female,2.0,10.0,0,75.56999039478687
+every setting,male,female,2.0,100.0,0,69.3846977975581
+every setting,male,female,2.0,1000.0,0,53.01967842938002
+across the midline,male,male,2.0,1.0,0,83.30088625283109
+across the midline,male,male,2.0,10.0,0,82.43770462517763
+across the midline,male,male,2.0,100.0,0,63.06578932133705
+across the midline,male,male,2.0,1000.0,0,52.4807889044929
+own,male,male,2.0,1.0,0,58.0330047338003
+own,male,male,2.0,10.0,0,54.89564509939121
+own,male,male,2.0,100.0,0,56.14541442687439
+own,male,male,2.0,1000.0,0,49.569974806138795
+trained on both,both,male,0.25,1.0,3,23.756220966385968
+trained on both,both,male,0.25,10.0,3,23.777533119016773
+trained on both,both,male,0.25,100.0,3,24.536264196524783
+trained on both,both,male,0.25,1000.0,3,28.27239964012158
+trained on both,both,female,0.25,1.0,5,24.454994853445918
+trained on both,both,female,0.25,10.0,5,24.161826058871423
+trained on both,both,female,0.25,100.0,5,25.598522282390096
+trained on both,both,female,0.25,1000.0,5,31.827042977481472
+trained on both,both,female,0.25,1.0,6,24.936840314152136
+trained on both,both,female,0.25,10.0,6,23.88914280176471
+trained on both,both,female,0.25,100.0,6,25.675872518781706
+trained on both,both,female,0.25,1000.0,6,32.31610003922695
+trained on both,both,male,0.25,1.0,4,24.309416379373072
+trained on both,both,male,0.25,10.0,4,24.77440256166654
+trained on both,both,male,0.25,100.0,4,25.3294615948399
+trained on both,both,male,0.25,1000.0,4,28.58381529594747
+trained on both,both,male,0.25,1.0,5,23.678031551304095
+trained on both,both,male,0.25,10.0,5,23.81989267463597
+trained on both,both,male,0.25,100.0,5,24.3716387644706
+trained on both,both,male,0.25,1000.0,5,29.288560735828174
+trained on both,both,female,0.25,1.0,7,24.501598920384613
+trained on both,both,female,0.25,10.0,7,24.297050575176264
+trained on both,both,female,0.25,100.0,7,26.099982700598297
+trained on both,both,female,0.25,1000.0,7,32.098686240627714
+trained on both,both,male,0.25,1.0,6,23.948102447908713
+trained on both,both,male,0.25,10.0,6,24.02684292767435
+trained on both,both,male,0.25,100.0,6,25.709170301780762
+trained on both,both,male,0.25,1000.0,6,30.537954342876265
+trained on both,both,female,0.25,1.0,8,23.823050917303078
+trained on both,both,female,0.25,10.0,8,24.522914992380617
+trained on both,both,female,0.25,100.0,8,26.682180367942557
+trained on both,both,female,0.25,1000.0,8,31.55696132395635
+trained on both,both,male,0.25,1.0,7,24.620191727026345
+trained on both,both,male,0.25,10.0,7,24.56922235555985
+trained on both,both,male,0.25,100.0,7,25.63160401591626
+trained on both,both,male,0.25,1000.0,7,29.786962448935707
+trained on both,both,male,0.25,1.0,8,24.208002032394113
+trained on both,both,male,0.25,10.0,8,24.371415093567215
+trained on both,both,male,0.25,100.0,8,25.59817665852162
+trained on both,both,male,0.25,1000.0,8,30.678817222710467

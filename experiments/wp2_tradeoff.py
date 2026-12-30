@@ -39,10 +39,8 @@ RHOS = (1, 2, 3, 4, 6, 8, 12, 16)  # the real network peaks at 12, N2 at 1-2
 
 def evaluate(job):
     share, seed = job
-    if share != "real" and not share.startswith("N"):
-        rewired = normalise(build(float(share), seed).matrix())
-        wp2.weights = lambda family, number: rewired  # what wp2_memory.evaluate asks for
-    rows = memory.evaluate((share, seed, False), RHOS)
+    w = None if share.startswith("N") else normalise(build(float(share), seed).matrix())
+    rows = memory.evaluate((share, seed, False), RHOS, w=w)
     note = "; ".join(f"{r['readout']} rho {r['rho']} memory {r['test_capacity']:.2f}" for r in rows)
     return (rows,), note
 

@@ -1,0 +1,65 @@
+output,side,steps,route,synapses,brain,family,seed
+DNp71,left,3,L2 > Tm20 > LTe12 > DNp71,5 7 63,female,real,0
+DNp71,right,3,L1 > L5 > MTe31 > DNp71,97 6 22,female,real,0
+DNb05,left,3,L1 > Tm3 > MTe52 > DNb05,5 5 11,female,real,0
+DNb05,right,3,L2 > Tm2 > LPLC4 > DNb05,116 10 73,female,real,0
+DNp11,left,2,L2 > Tm4 > DNp11,38 7,female,real,0
+DNp11,right,2,L2 > Tm4 > DNp11,33 10,female,real,0
+DNa02,right,3,L2 > Tm4 > LT51 > DNa02,27 5 56,female,real,0
+DNa02,left,3,L2 > Tm4 > LT51 > DNa02,17 6 43,female,real,0
+DNa01,left,3,L3 > TmY10 > LT51 > DNa01,5 5 214,female,real,0
+DNa01,right,3,L3 > TmY10 > LT51 > DNa01,5 5 287,female,real,0
+DNp01,left,3,L3 > Tm20 > LPLC2 > DNp01,11 5 15,female,real,0
+DNp01,right,3,L3 > Tm20 > LPLC2 > DNp01,28 5 14,female,real,0
+DNp04,left,3,L2 > Tm4 > LPLC2 > DNp04,6 5 10,female,real,0
+DNp04,right,3,L3 > Tm20 > LPLC2 > DNp04,46 10 27,female,real,0
+DNge141,right,3,L3 > Mi9 > MeLp1 > DNge141,31 11 35,female,real,0
+DNge141,left,3,L3 > Mi9 > MeLp1 > DNge141,31 11 38,female,real,0
+DNp71,right,3,L3 > Tm20 > LCe04 > DNp71,40 6 5,male,real,0
+DNp71,left,3,L3 > Tm20 > LCe04 > DNp71,32 5 6,male,real,0
+DNb05,right,3,L2 > Tm2 > LPLC4 > DNb05,127 20 57,male,real,0
+DNb05,left,2,L3 > MTe50 > DNb05,6 8,male,real,0
+DNp11,right,2,L2 > Tm4 > DNp11,59 12,male,real,0
+DNp11,left,2,L2 > Tm4 > DNp11,30 23,male,real,0
+DNa02,right,3,L3 > Tm5c > LLPC1 > DNa02,21 9 9,male,real,0
+DNa02,left,3,L2 > Tm4 > LLPC1 > DNa02,39 8 13,male,real,0
+DNa01,left,3,L3 > TmY10 > LT51 > DNa01,9 7 391,male,real,0
+DNa01,right,3,L3 > TmY10 > LT51 > DNa01,13 8 390,male,real,0
+DNp01,right,3,L2 > Tm2 > LC4 > DNp01,169 17 56,male,real,0
+DNp01,left,3,L2 > Tm2 > LC4 > DNp01,150 14 73,male,real,0
+DNp04,right,3,L2 > L4 > MTe41 > DNp04,10 5 327,male,real,0
+DNp04,left,3,L2 > L4 > MTe41 > DNp04,9 7 318,male,real,0
+DNge141,right,2,L2 > MTe43 > DNge141,10 5,male,real,0
+DNge141,left,3,L1 > Tm3 > LTe15 > DNge141,17 8 105,male,real,0
+DNp71,left,1,L3 > DNp71,13,female,N1,0
+DNp71,right,1,L1 > DNp71,44,female,N1,0
+DNb05,left,1,L3 > DNb05,21,female,N1,0
+DNb05,right,1,L3 > DNb05,14,female,N1,0
+DNp11,left,1,L3 > DNp11,50,female,N1,0
+DNp11,right,1,L2 > DNp11,6,female,N1,0
+DNa02,right,1,L1 > DNa02,28,female,N1,0
+DNa02,left,1,L2 > DNa02,37,female,N1,0
+DNa01,left,1,L1 > DNa01,21,female,N1,0
+DNa01,right,1,L3 > DNa01,7,female,N1,0
+DNp01,left,1,L1 > DNp01,6,female,N1,0
+DNp01,right,1,L3 > DNp01,8,female,N1,0
+DNp04,left,1,L2 > DNp04,16,female,N1,0
+DNp04,right,1,L3 > DNp04,9,female,N1,0
+DNge141,right,2,L2 > Tm4 > DNge141,9 42,female,N1,0
+DNge141,left,1,L1 > DNge141,11,female,N1,0
+DNp71,left,1,L2 > DNp71,20,female,N1,1
+DNp71,right,1,L3 > DNp71,13,female,N1,1
+DNb05,left,1,L1 > DNb05,11,female,N1,1
+DNb05,right,1,L2 > DNb05,51,female,N1,1
+DNp11,left,1,L3 > DNp11,18,female,N1,1
+DNp11,right,1,L2 > DNp11,8,female,N1,1
+DNa02,right,1,L2 > DNa02,82,female,N1,1
+DNa02,left,1,L2 > DNa02,48,female,N1,1
+DNa01,left,1,L2 > DNa01,7,female,N1,1
+DNa01,right,1,L1 > DNa01,15,female,N1,1
+DNp01,left,1,L1 > DNp01,14,female,N1,1
+DNp01,right,1,L1 > DNp01,29,female,N1,1
+DNp04,left,1,L2 > DNp04,24,female,N1,1
+DNp04,right,1,L2 > DNp04,7,female,N1,1
+DNge141,right,1,L1 > DNge141,5,female,N1,1
+DNge141,left,1,L2 > DNge141,21,female,N1,1

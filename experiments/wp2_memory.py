@@ -138,11 +138,14 @@ def columns(x, source, outputs):
     return x[:, outputs] if source == "descending" else x
 
 
-def evaluate(job, rhos=RHOS, readouts=READOUTS):
-    """The readouts of one network; each picks its own rho and penalty."""
+def evaluate(job, rhos=RHOS, readouts=READOUTS, w=None):
+    """The readouts of one network; each picks its own rho and penalty.
+
+    `w` is the scaled weight matrix of a network that wp2.weights does not know.
+    """
     family, seed, relative = job
     _, _, outputs = wp2.setup()
-    w = wp2.weights(family, seed)
+    w = wp2.weights(family, seed) if w is None else w
     best = {source: None for source in readouts}
     sweep = {source: {} for source in readouts}
     noise = {}

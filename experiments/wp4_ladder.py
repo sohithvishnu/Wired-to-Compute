@@ -9,6 +9,7 @@ and shuffles the rest (src/nullmodels.py, src/spatial.py):
 N1  degrees                       N5  degrees and link lengths
 N2  degrees, senders' own signs   N6  cell types and sides (the blueprint)
 N3  degrees and region pairs      N7  cell types, sides and link lengths
+N8  degrees and the distance of every neuron from the eye
 N4  every link, but the signs of the neurons are shuffled
 
 All of them go through the same list of properties, so that the table shows at
@@ -23,8 +24,12 @@ which rung each property of the real brain comes back:
   their known direction (wp4_biology.py);
 * trained steering under both noise models (wp2.py, wp2_relative.py).
 
-Predictions: notes/wp3_wp4_plan.md, items 8, 21 and 26-28. The report rescales
+Predictions: notes/wp3_wp4_plan.md, items 8, 21, 26-28, 40 and 42. The report rescales
 every property to 0 (the mean of N1) and 1 (the real network).
+
+Sensitivity checks promised in the proposal: GLUTAMATE=1 counts glutamate as
+excitatory, THRESHOLD=10 asks for ten synapses per link, FAMILIES=N1,N2,N3
+limits the run to these null models.
 
 Outputs: results/wp4_ladder.csv, one row per network, and
 results/wp4_ladder_summary.csv. `run` is resumable.
@@ -32,6 +37,7 @@ results/wp4_ladder_summary.csv. `run` is resumable.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -50,7 +56,9 @@ from wp2_shortcuts import steering, structure  # noqa: E402
 from wp4_settings import untrained  # noqa: E402
 
 RESULTS, SUMMARY = "wp4_ladder.csv", "wp4_ladder_summary.csv"
-FAMILIES = ("N1", "N2", "N3", "N4", "N5", "N6", "N7") if wp2.BRAIN == "female" else ("N1", "N3", "N5", "N6", "N7")
+FAMILIES = (("N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8") if wp2.BRAIN == "female"
+            else ("N1", "N2", "N3", "N5", "N6", "N7", "N8"))
+FAMILIES = tuple(os.environ["FAMILIES"].split(",")) if "FAMILIES" in os.environ else FAMILIES
 PROPERTIES = {  # column -> what it says
     "steps_to_outputs": "long routes from eye to outputs",
     "mean_length_um": "short wires",
@@ -88,23 +96,31 @@ def motion(w, net, eye):
     return biology.direction_scores(rows).selectivity.mean()
 
 
-def evaluate(job):
-    family, seed = job
+def measure(this):
+    """Every property of the network `this` on the cells of wp2.setup()."""
     net, eye, outputs = wp2.setup()
-    this = net if family == "real" else wp2.null_network(family, seed)
     real = net.edges.pre.to_numpy(np.int64) * net.n + net.edges.post.to_numpy()
     kept = np.isin(this.edges.pre.to_numpy(np.int64) * net.n + this.edges.post.to_numpy(), real).mean()
     w = normalise(this.matrix())
     setting = pd.Series({"rho": innate.RHO, "alpha": wp2.ALPHA, "gain": wp2.GAIN})
-    row = {"family": family, "seed": seed, "links_kept": kept} | structure(this, eye, outputs)
+    row = {"links_kept": kept} | structure(this, eye, outputs)
     row |= untrained(w, net, eye, outputs, innate.partners(net), setting)
     row |= {"lc4_gradient": gradient(this), "motion": motion(w, net, eye)}
-    row |= steering(w, False) | steering(w, True)
-    note = (f"{kept:.2f} of links kept, {row['steps_to_outputs']:.2f} steps, clustering {row['clustering']:.3f}, "
+    return row | steering(w, False) | steering(w, True)
+
+
+def summary(row):
+    return (f"{row['links_kept']:.2f} of links kept, {row['steps_to_outputs']:.2f} steps, clustering {row['clustering']:.3f}, "
             f"mirror {row['mirror']:.2f}, DNa02 {row['DNa02']:+.2f}, escape left {row['escape_left_over']:.2f}, "
             f"LC4 map {row['lc4_gradient']:+.2f}, T4/T5 {row['motion']:+.3f}, "
             f"error {row['error_absolute']:.1f} / {row['error_relative']:.1f}")
-    return ([row],), note
+
+
+def evaluate(job):
+    family, seed = job
+    row = {"family": family, "seed": seed} | measure(
+        wp2.setup()[0] if family == "real" else wp2.null_network(family, seed))
+    return ([row],), summary(row)
 
 
 def rescaled(data):

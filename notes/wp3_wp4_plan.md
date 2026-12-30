@@ -268,3 +268,190 @@ Nothing is known yet about random networks.
     change after losing one type, relative to the command) are at least twice
     as large in the real network as in N1. This is why losing a few neurons
     can ruin steering, and why losing an opponent can repair it.
+
+# Round 5: three gaps closed before the report. Predictions written before running
+
+Shivamm, 28 December 2026, 21:26. Known when this is written: rounds 1-4 as far
+as they ran on 25 December, and, for the real networks only, the first numbers
+of `wp4_speeds.py` (female) and `wp4_biology.py` (male). `wp4_innate.py` had just
+finished on the real male network, but its numbers had not been looked at.
+Nothing below has run.
+
+## Is it really the distance? (follow-up to item 6)
+
+Rewiring 3% of the links repairs steering, but it changes more than distances.
+A new null model tests the distance alone:
+
+* N8: N2, but every link may only move to a receiver that is as many steps from
+  the eye as the old one. Every shortest route from the eye keeps its length;
+  everything else about the wiring is random.
+
+40. N8 steers badly although only the distances are left: at least 40 degrees
+    with fixed noise (real 57, N2 11), at least 18 with relative noise (real 23,
+    N2 11).
+41. Rewiring 3% of the links inside the layers does not repair the real wiring:
+    the error stays above 40 degrees (fixed noise), against 17 after free
+    rewiring of 3%.
+42. N8 has lost the abilities that need no training: mirror symmetry below 0.15,
+    escape response without LPLC2 and LC4 above 50%.
+
+## How little brain is enough? (counterpart of the lesions)
+
+The lesions ask which neurons are necessary. `wp3_minimal.py` asks which are
+sufficient: all inner neurons are silenced except a few, the readout is trained
+again, and the fly steers.
+
+43. The 3% of inner neurons with the largest flow from eye to outputs, together
+    with the eye and the outputs, steer within 5 degrees of the whole brain.
+    3% random neurons do not (error above 60 degrees).
+44. The 3% with the most links do worse than the 3% with the most flow.
+
+## One readout, two brains (WP4, replication)
+
+`wp4_transplant.py` trains the readout on one brain and uses it, unchanged, in
+the other. The two brains share 430 types of descending neurons with a left and
+a right member; the readout sees the mean activity of every type on each side.
+Each brain only scales its own activity, for which no answers are needed.
+
+45. The readout trained on the female brain steers the male brain better than
+    doing nothing (below 60 degrees, against 85), and the other way round.
+46. With the names of the types shuffled, or on N1 copies, it does not (above 75
+    degrees). With left and right exchanged it turns away from the bar (above
+    95 degrees).
+47. The 430 types answer a standing bar alike in both brains: median correlation
+    of their tuning curves above 0.5, against about 0 with shuffled names.
+
+## Does the Pong result hold in fresh games? (29 December, before the run)
+
+On Sohith's computer rounding alone moved the real brain's share of returned
+balls from 0.27 to 0.31: at the coupling it chose for Pong (rho 2) small
+differences grow. In the first run the real brain was worse than N3 (Holm
+p = 0.03). At 0.31 it would not be (p = 0.26 before correction).
+
+`wp2_pong_repeat.py` trains and tests the real network eight times and every N3
+and N4 copy four times, with new noise and new games. The first run is not used.
+
+48. The real brain still returns fewer balls than N3 and more than N4 (Holm
+    p below 0.05 for both). If one of the two fails, the report drops that claim.
+
+# Round 6: what is written in the wiring? Predictions written before running
+
+Shivamm, 29 December 2026, 17:20. Known when this is written: all results of
+rounds 1-5. Two of them raise the question of this round. The cell types and
+sides alone (N6) bring back the long routes, the poor trained steering and the
+abilities that need no training, in both brains. And 3% of the links rewired at
+random repair the trained steering. So the wiring looks less like a computer and
+more like a building plan, and the plan has a price.
+
+New research question (RQ5): what in the wiring carries the innate abilities, how
+short can its description be, and what would the brain lose with shortcuts?
+
+## What do shortcuts cost? (`wp4_price.py`)
+
+The rewired networks of `wp2_shortcuts.py` (same shares, same seeds) take the
+tests that need no training.
+
+49. Mirror symmetry falls faster than the links are rewired: with 3% of the links
+    rewired less than half of it is left (below 0.25, real 0.51).
+50. The escape line is short (LPLC2 and LC4 feed DNp01 directly), so it lasts
+    longer: with 3% rewired less than 20% of the response is left without these
+    cells (real 0%, N2 about 100%).
+51. No share gives both: wherever at least half of the steering gap (fixed noise)
+    is closed, at least a fifth of the mirror symmetry is gone.
+
+## How much plan does an ability need? (`wp4_plan.py levels`)
+
+N6 sorts the neurons into about 17,000 groups (cell type and side). Here the plan
+gets coarser: sides only, super class and side, or cell types merged by the
+likeness of their wiring into 30, 100, 300, 1,000 and 3,000 groups on each side.
+Within the plan the links are shuffled as in N6.
+
+52. The long routes and the poor trained steering need little: at least 80% of
+    both is back with 100 groups.
+53. Mirror symmetry needs even less: more than half of it is back with sides and
+    super classes.
+54. The escape line needs the most: with 300 groups or fewer, more than half of
+    the response is left without LPLC2 and LC4.
+
+## A brain built from the other brain's plan (`wp4_plan.py transfer`)
+
+The plan is a table: how many links go from every type on every side to every
+other. A new brain is drawn from this table alone (no neuron keeps its own number
+of links), once from the brain's own plan and once from the other brain's plan.
+Only types that both brains have take part (94-95% of the neurons).
+
+55. The own plan is enough: mirror symmetry above 0.3, DNa02 above 0.5, less than
+    10% of the escape response left without LPLC2 and LC4, in both brains.
+56. The other brain's plan is enough too, by the same three limits.
+57. Mirror symmetry follows the plan and not the cells: the male plan gives more of
+    it than the female plan, in both brains (real male 0.68, female 0.51).
+
+## Is it a law of distance? The same task through six senses (`wp2_senses.py`)
+
+A source moves around the fly. One side of a sense feels more of it, the other
+side less, and the readout has to turn the fly towards it. Task, stimulus and
+readout are the same for every sense (sight, smell, taste, touch and hearing,
+warmth, body); only the entry differs. Noise is relative to every neuron's own
+spread. Known: the steps from every sense to the outputs (`wp3_senses.csv`).
+
+58. The more extra steps a sense has in the real brain (real minus N2), the more
+    its steering lags behind N2: rank correlation of at least 0.7 over the senses.
+59. Through the neurons that come up from the body (1.2 steps) the real brain
+    steers as well as N2, to within 3 degrees; through the eye the lag is largest.
+
+## Do the other scores of the real brain hold? (`wp2_pong_repeat.py others`)
+
+Like Pong before, the other scores of the real network rest on one run each.
+
+60. Eight fresh runs give the same verdicts: on the bar the mean stays within 5
+    degrees (fixed noise) and 2 degrees (relative noise) of the first run; at
+    hidden Pong with fixed noise and at Pong with relative noise the real brain
+    stays below N0-N2 (Holm p below 0.05).
+
+## Is mirror symmetry more than a common up and down? (`wp4_mirror.py`)
+
+If all outputs rise and fall together, every left neuron looks like a mirror
+image of every right one. So the true partner is compared with wrong partners.
+
+61. In the real brain the true partner is more alike than a wrong one (median r at
+    least 0.2 higher), and in N1-N3 it is not (below 0.05).
+62. With glutamate counted as excitatory, the symmetry of N1-N3 is only a common up
+    and down (own minus wrong below 0.05), that of the real brain is more (above
+    0.1).
+
+## One readout, two brains: second attempt (`wp4_transplant.py second`)
+
+The first attempt failed. The exploration suggested why: the readout was tuned too
+finely to its own brain. Now it is chosen, on the donor alone, by how well it still
+steers after moving to the other half of the donor's own brain. New noise and new
+episodes; shuffled names, exchanged sides and N1 receivers as controls; N6
+receivers are new.
+
+63. It steers the other brain better than all 20 readouts with shuffled names and
+    better than 60 degrees, in both directions.
+64. With left and right exchanged it turns away (above 95 degrees), and it still
+    works in N6 copies of the receiving brain (below 65 degrees).
+
+## Why do the male motion detectors do better? (`wp4_speeds.py`)
+
+A T4 cell has 15 links in the male data and 8 in the female, because the newer
+data set found more synapses. At ten synapses per link the male has 5.
+
+65. At ten synapses per link the preference of the male detectors falls from 6%
+    to below 3%, about the female level.
+66. The blueprint alone (N6) gives no preference (below 0.5%), and N7 less than half
+    of the real one.
+
+## Which neurons do the tasks rely on? (promised in the proposal)
+
+67. Silencing the LC10 cells hurts chasing more than silencing as many random
+    visual projection neurons (more than all 20 draws). Little confidence: the
+    readout may use other routes.
+
+## Settings and copies promised in the proposal
+
+68. An eye twice as blurred or twice as sharp changes no verdict: the real brain
+    steers worse than N1-N3 at both noise levels, keeps mirror symmetry above 0.3
+    (N1-N3 below 0.15) and its escape line (below 5% left).
+
+No prediction: ten instead of three copies of N1 and N2 for the male brain.

@@ -4,6 +4,7 @@
     .venv/bin/python experiments/wp3_damage.py check [workers]            # the estimate against real lesions
     .venv/bin/python experiments/wp3_damage.py groups [nulls] [workers]   # hub and random lesions, steering
     .venv/bin/python experiments/wp3_damage.py extra [workers]            # 20 random sets, whole cell types
+    .venv/bin/python experiments/wp3_damage.py draws [count] [workers]    # 100 more random sets per size
     .venv/bin/python experiments/wp3_damage.py predict                    # damage from network measures
     .venv/bin/python experiments/wp3_damage.py report
 
@@ -25,7 +26,7 @@ neurons themselves, the damage would be trivial.
   tested against them, and silences whole cell types, as fly geneticists do.
 
 Outputs: results/wp3_neurons.csv.gz, wp3_types.csv, wp3_concentration.csv,
-wp3_check.csv, wp3_lesions.csv, wp3_extra.csv, wp3_prediction.csv.
+wp3_check.csv, wp3_lesions.csv, wp3_extra.csv, wp3_draws.csv, wp3_prediction.csv.
 """
 
 from __future__ import annotations
@@ -320,7 +321,12 @@ def extra(workers=8, draws=20, top=25):
         plan.append((name, 0, members(*names)))
         # as many neurons at random, twice, for comparison
         plan += [(f"{name}, random instead", d, rng.choice(inner, len(plan[-1][2]), replace=False)) for d in range(2)]
-    path, start = RESULTS / "wp3_extra.csv", time.perf_counter()
+    run_acute(plan, "wp3_extra.csv", workers)
+
+
+def run_acute(plan, name, workers):
+    """Score every lesion of `plan`; those already in the file are skipped."""
+    path, start = RESULTS / name, time.perf_counter()
     rows = pd.read_csv(path).to_dict("records") if path.exists() else []
     done = {(r["lesion"], r["draw"]) for r in rows}  # the plan is the same in every run, so it can be resumed
     print(f"{len(plan)} lesions, {len(done)} already done", flush=True)
@@ -329,8 +335,17 @@ def extra(workers=8, draws=20, top=25):
     with ProcessPoolExecutor(workers) as pool:
         for k, future in enumerate(as_completed([pool.submit(score_acute, b) for b in batches]), 1):
             rows += future.result()
-            save(sorted(rows, key=lambda r: (r["lesion"], r["draw"])), "wp3_extra.csv")
+            save(sorted(rows, key=lambda r: (r["lesion"], r["draw"])), name)
             print(f"{k}/{len(batches)} ({(time.perf_counter() - start) / 60:.1f} min)", flush=True)
+
+
+def draws(count=100, workers=8):
+    """`count` more random sets at every size, so that a ranked lesion can reach a small p-value."""
+    table = pd.read_csv(RESULTS / "wp3_neurons.csv.gz")
+    inner = np.flatnonzero(table.role == "inner")
+    rng = np.random.default_rng(28)
+    run_acute([(f"random {100 * s:g}%", 100 + d, rng.choice(inner, round(s * len(inner)), replace=False))
+               for d in range(count) for s in SIZES], "wp3_draws.csv", workers)
 
 
 # -------------------------------------------------------- which measure predicts
@@ -400,5 +415,5 @@ def report():
 
 if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else "report"
-    {"neurons": neurons, "check": check, "groups": groups, "extra": extra, "predict": predict,
+    {"neurons": neurons, "check": check, "groups": groups, "extra": extra, "draws": draws, "predict": predict,
      "report": report}[command](*(int(a) for a in sys.argv[2:4]))

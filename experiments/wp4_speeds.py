@@ -21,11 +21,13 @@ swapped. Random wiring must do neither. Predictions: notes/wp3_wp4_plan.md,
 items 37 and 38. Stimulus and score as in wp4_biology.py.
 
 Output: results/wp4_speeds.csv, one row per network, speed setting, recurrent
-strength, detector type and stripe speed. BRAIN=male runs the male brain.
+strength, detector type and stripe speed. BRAIN=male runs the male brain,
+FAMILIES=N6,N7 only these null models, THRESHOLD=10 links of ten synapses.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -44,6 +46,7 @@ FAST, SLOW = ("Mi1", "Tm3", "Tm1", "Tm2", "Tm4"), ("Mi4", "Mi9", "Tm9")
 SPEEDS = {"equal": (1, 1), "slow x2": (1, 2), "slow x3": (1, 3), "slow x5": (1, 5), "swapped x3": (3, 1)}
 RHOS = (1.0, 2.0)
 FAMILIES = ("N1", "N2", "N3", "N4", "N6", "N7") if wp2.BRAIN == "female" else ("N1", "N2", "N3")
+FAMILIES = tuple(os.environ["FAMILIES"].split(",")) if "FAMILIES" in os.environ else FAMILIES
 
 
 def alphas(types, slower_fast, slower_slow):
