@@ -75,7 +75,12 @@ statement at the end of the report is written from this log.
 * **30 Dec.** Read the results of round 6. Eight fresh runs showed that the bar
   error of the real network with fixed noise (56.9 degrees) was a bad draw: the
   mean is 37.5. Corrected it in `notes/wp2_function.md`; the order of the networks
-  stays.
+  stays. Wrote `notes/wp3_wp4_findings.md`, every finding in plain words with a
+  verdict on each of the 68 predictions. Drew the figures for the runs of 28 and
+  29 December (`experiments/round6_figures.py`, `followup_figures.py`,
+  `wp34_figures.py`). Wrote predictions 69-72 and the script for the last
+  comparison, in which the null models play the same fresh episodes as the real
+  network (`wp2_pong_repeat.py fair`).
 
 ## Chloe
 

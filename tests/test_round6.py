@@ -7,6 +7,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "experiments")]
 
+import wp2_pong_repeat as again  # noqa: E402
 import wp2_senses as senses  # noqa: E402
 import wp4_mirror as mirror  # noqa: E402
 import wp4_plan as plan    # noqa: E402
@@ -109,3 +110,37 @@ def test_a_source_on_the_right_drives_the_right_side_up():
     entry = senses.organ(nodes, "body")
     drive = entry.B @ senses.two_sides(entry, np.array([90.0, -90.0]))
     assert np.allclose(drive, [[-1, 1], [1, -1], [-1, 1], [0, 0], [0, 0]]) and entry.index.tolist() == [0, 1, 2]
+
+
+def test_all_networks_play_the_fresh_episodes_of_the_real_brain(monkeypatch):
+    """No brain here: only the seeds, the noise and the network that would be used are written down."""
+    wp2, played = again.wp2, []
+    bar = wp2.TASKS["bar"]
+
+    def test(task, readout, brain):
+        played.append((dict(task.seeds), dict(wp2.SEEDS), wp2.NOISE))
+        return {"score": np.array([10.0, 20.0])}
+
+    monkeypatch.setattr(wp2, "SEEDS", dict(wp2.SEEDS))
+    monkeypatch.setattr(wp2, "NOISE", wp2.NOISE)
+    monkeypatch.setattr(bar, "seeds", bar.seeds)
+    monkeypatch.setattr(wp2, "setup", lambda: (None, None, None))
+    monkeypatch.setattr(wp2, "weights", lambda family, seed: (family, seed))
+    monkeypatch.setattr(wp2, "fit_and_validate", lambda task, w, outputs, rho: (0.0, 1.0, None, None))
+    monkeypatch.setattr(wp2, "test", test)
+    monkeypatch.setattr(again, "relative_noise", lambda *_: 0.5)
+    for kind, noise in (("absolute", 1e-3), ("relative", 0.5)):
+        played.clear()
+        real = [again.play_other(("bar", kind, 2.0, k)) for k in (1, 2)]
+        copy = again.play_fair(("N3", 4, kind, 1.0, [1, 2]))
+        assert played[:2] == played[2:] and played[0] != played[1] and played[0][2] == noise
+        assert [r["repeat"] for r in copy] == [1, 2] and copy[0]["family"] == "N3" and copy[0]["score"] == real[0]["score"]
+
+
+def test_fair_runs_what_is_missing_with_the_first_coupling(monkeypatch):
+    index = pd.MultiIndex.from_tuples([(f, seed) for f in again.FAIR for seed in range(again.COPIES[f])])
+    table = pd.DataFrame({"rho": np.arange(len(index), dtype=float)}, index=index)
+    monkeypatch.setattr(again, "first_bar", lambda kind: table)
+    jobs = again.fair_jobs(4, {("N1", 0, "absolute", k) for k in (1, 2, 3, 4)} | {("3%", 2, "relative", 1)})
+    assert len(jobs) == 2 * len(index) - 1 and [j[2] for j in jobs] == sorted(j[2] for j in jobs)
+    assert ("3%", 2, "relative", table.rho["3%", 2], [2, 3, 4]) in jobs

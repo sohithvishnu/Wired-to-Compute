@@ -15,8 +15,10 @@ most (pink). Shapes: FlyWire v783; brain surface: navis-flybrains.*
 *In the real brain no output hears from the eye directly. Give every neuron the
 same number of links but random partners, and more than half of them do.*
 
-The predictions, written before every round of runs, are in
-`notes/wp3_wp4_plan.md`.
+What we found, in plain words, is in `notes/wp3_wp4_findings.md` (WP3, WP4 and
+the question what is written in the wiring) and `notes/wp2_function.md` (WP2). The
+predictions, written before every round of runs, are in `notes/wp3_wp4_plan.md`.
+Section 13 of the first note gives the verdict on each of them.
 
 ## Rebuild WP0
 
@@ -92,7 +94,7 @@ worker needs about 1 GB of memory (2.2 GB for the memory task).
 | `wp2_shortcuts.py` | Does steering improve if a few links are rewired at random? |
 | `wp2_layers.py` | The control: the same rewiring, but no route from the eye may get shorter |
 | `wp2_tradeoff.py` | Do these shortcuts cost memory? |
-| `wp2_pong_repeat.py` | Do the scores of the real brain hold in fresh games? |
+| `wp2_pong_repeat.py` | Do the scores of the real brain and of its copies hold in fresh games? |
 | `wp2_senses.py` | The same task through six senses: does distance decide there too? |
 | `wp3_percolation.py` | How does the network fall apart when neurons or links go? |
 | `wp3_theory.py` | Percolation formula, driver neurons, other senses, lost synapses |
@@ -112,9 +114,10 @@ worker needs about 1 GB of memory (2.2 GB for the memory task).
 | `wp4_plan.py` | How short can the description of the wiring be, and can one brain be built from the other's plan? |
 | `wp5_flytasks.py` | Tasks that flies evolved for: chasing, seeing rotation |
 
-Figures: `wp34_figures.py`, `followup_figures.py`, `overview_figure.py`,
-`metro.py` (shortest routes) and `film.py` (the film of a signal crossing the
-brain). They draw from `results/` and take seconds, the film about a minute.
+Figures: `wp34_figures.py`, `followup_figures.py`, `round6_figures.py`,
+`overview_figure.py`, `metro.py` (shortest routes) and `film.py` (the film of a
+signal crossing the brain). They draw from `results/` and take seconds, the film
+about a minute.
 `portraits.py` draws the neurons with their real shapes, in the female and the
 male brain. It needs `data/neuron_shapes.py` first, which fetches about 330
 public skeletons (400 MB of traffic, 30 MB kept) and the results of

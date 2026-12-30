@@ -455,3 +455,31 @@ data set found more synapses. At ten synapses per link the male has 5.
     (N1-N3 below 0.15) and its escape line (below 5% left).
 
 No prediction: ten instead of three copies of N1 and N2 for the male brain.
+
+# Round 7: the same episodes for everyone. Predictions written before running
+
+Shivamm, 30 December 2026. Known when this is written: all results of rounds 1-6.
+In fresh episodes the real brain's bar error with fixed noise fell from 57 to 37
+degrees, so the first test episodes were hard for it, and probably for other
+networks with long routes. All other networks have only played those first
+episodes. This round removes the difference.
+
+`wp2_pong_repeat.py fair`: five copies each of N0-N8 (ten of N4) and of the real
+wiring with 0.3, 1 and 3% of its links rewired play the first four of the fresh sets
+that the real brain has played, with fixed and with relative noise. Same training
+data, same noise and same test episodes for all; the coupling stays as chosen in the
+first run. A network's score is its mean over the four sets. 520 runs, the ones with
+fixed noise first.
+
+69. Fixed noise: the real brain stays worse than N0-N3 (Holm p below 0.05). The
+    copies with its building plan (N6, N7) fall by at least 8 degrees against their
+    first run and end within 8 degrees of the real brain.
+70. Relative noise: no family mean moves by more than 2 degrees against its first run.
+    The real brain stays worse than N0-N3 and N5 (Holm p below 0.05) and does not
+    differ from N6, N7 and N8.
+71. Rewired links: at both noise levels the error falls from 0.3 to 1 to 3%, and at 3%
+    it lies below 20 degrees (fixed) and below 14 degrees (relative).
+72. N4, the real links with shuffled signs: with fixed noise the real brain is better
+    (Holm p below 0.05). With relative noise we do not know (first p = 0.12). Only a
+    Holm p below 0.05 counts; otherwise the report says that the real signs make no
+    clear difference for trained steering.

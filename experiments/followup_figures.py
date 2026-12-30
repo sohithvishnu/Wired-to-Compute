@@ -7,6 +7,7 @@ celltypes    figures/wp3_celltypes.png: silencing whole cell types
 rescue       figures/wp3_rescue.png: a second injury can repair the first
 detectors    figures/wp4_detectors.png: direction preference of T4 and T5
 speeds       figures/wp4_speeds.png: the same detectors with the measured speeds of their inputs
+male_ladder, male_speeds: both again for the male brain (figures/male_*.png)
 learning     figures/wp4_learning.png: how much training each wiring needs
 settings     figures/wp4_settings.png: in how many settings each verdict holds
 errors       figures/wp4_errors.png: the untrained scores when synapses are missing
@@ -64,12 +65,12 @@ LADDER = [  # column, label, format, group
     ("DNa02", "DNa02 follows the bar", "{:+.2f}", "without training"),
     ("escape_left_over", "escape answer left without LPLC2, LC4", "{:.0%}", "without training"),
     ("lc4_gradient", "front-to-rear map onto escape neurons", "{:+.2f}", "without training"),
-    ("motion", "T4, T5 prefer their direction", "{:+.3f}", "without training"),
+    ("motion", "T4, T5 prefer their direction", "{:+.1%}", "without training"),
     ("error_relative", "steering error, noise in step (°)", "{:.0f}", "trained readout"),
-    ("error_absolute", "steering error, fixed noise (°)", "{:.0f}", "trained readout"),
-]
-RUNGS = {"N1": "N1\ndegrees", "N2": "N2\n+ signs,\nweights", "N3": "N3\n+ region\npairs", "N5": "N5\n+ link\nlengths",
-         "N6": "N6\n+ cell\ntypes", "N7": "N7\ntypes and\nlengths", "real": "real\nwiring", "N4": "N4\nreal links,\nsigns shuffled"}
+]  # not the error with fixed noise: the real network's first run was unlucky (wp2_repeats.csv)
+RUNGS = {"N1": "N1\ndegrees", "N2": "N2\n+ signs,\nweights", "N8": "N8\n+ distance\nfrom the eye", "N3": "N3\n+ region\npairs",
+         "N5": "N5\n+ link\nlengths", "N6": "N6\n+ cell\ntypes", "N7": "N7\ntypes and\nlengths", "real": "real\nwiring",
+         "N4": "N4\nreal links,\nsigns shuffled"}
 
 
 def ladder(folder=FEMALE, name="wp4_ladder"):
@@ -78,19 +79,20 @@ def ladder(folder=FEMALE, name="wp4_ladder"):
     mean, count = data.groupby("family")[[c for c, *_ in LADDER]].mean(), data.groupby("family").size()
     rungs = [r for r in RUNGS if r in mean.index]
     share = (mean - mean.loc["N1"]) / (mean.loc["real"] - mean.loc["N1"])
-    fig, ax = plt.subplots(figsize=(1.0 * len(rungs) + 2.6, 0.36 * len(LADDER) + 1.3), layout="constrained")
+    fig, ax = plt.subplots(figsize=(0.67 * len(rungs) + 2.8, 0.34 * len(LADDER) + 1.3), layout="constrained")
     y, positions, group = 0.0, [], None
     for column, label, form, part in LADDER:
         if part != group and group is not None:
             y += 0.45
         if part != group:
-            ax.text(-3.35, y - 0.62, part, fontsize=8, fontweight="bold", color=style.INK, va="center")
+            ax.text(-3.85, y - 0.62, part, fontsize=8, fontweight="bold", color=style.INK, va="center")
         group = part
         for i, rung in enumerate(rungs):
             x = i + (0.25 if rungs.index("real") <= i else 0) + (0.25 if rung == "N4" else 0)
             level = float(np.clip(share.loc[rung, column], 0, 1))
             ax.add_patch(plt.Rectangle((x - 0.48, y - 0.46), 0.96, 0.92, color=RECOVERED(level), lw=0))
-            ax.text(x, y, form.format(mean.loc[rung, column]), ha="center", va="center", fontsize=8,
+            text = form.format(mean.loc[rung, column])
+            ax.text(x, y, text.lstrip("+-") if not float(text.strip("%")) else text, ha="center", va="center", fontsize=8,
                     color="white" if level > 0.55 else style.INK)
         ax.text(-0.6, y, label, ha="right", va="center", fontsize=8, color=style.INK)
         positions.append(y)
@@ -99,9 +101,9 @@ def ladder(folder=FEMALE, name="wp4_ladder"):
         x = i + (0.25 if rungs.index("real") <= i else 0) + (0.25 if rung == "N4" else 0)
         ax.text(x, y - 0.35, RUNGS[rung] + (f"\n(n = {count[rung]})" if rung != "real" else ""), ha="center", va="top",
                 fontsize=7.5, color=style.SECONDARY)
-    ax.set(xlim=(-3.4, len(rungs) + 0.1), ylim=(y + 1.0, -1.0))
+    ax.set(xlim=(-3.9, len(rungs) + 0.1), ylim=(y + 1.0, -1.0))
     ax.axis("off")
-    ax.set_title("How much of the wiring must be kept before each property of the real brain comes back", x=0.0, fontsize=9.5)
+    ax.set_title("What must be kept before each property of the real brain comes back", x=0.0, fontsize=9.5)
     bar = fig.colorbar(plt.cm.ScalarMappable(plt.Normalize(0, 100), RECOVERED), ax=ax, orientation="horizontal",
                        shrink=0.35, aspect=30, pad=0.01, location="bottom")
     bar.set_label("% of the way from N1 to the real wiring", fontsize=7.5)
@@ -143,7 +145,7 @@ def rescue():
     from wp3_rescue import MARGIN, rescues
     extra = pd.read_csv(FEMALE / "wp3_extra.csv").groupby("lesion").error.mean()
     data, pairs = pd.read_csv(FEMALE / "wp3_rescue.csv"), rescues()
-    fig, axes = plt.subplots(1, 3, figsize=(10.6, 3.5), layout="constrained", width_ratios=[1.05, 1, 1.15])
+    fig, axes = plt.subplots(1, 3, figsize=(9.4, 3.5), layout="constrained", width_ratios=[1.3, 1, 1.15])
 
     ax = axes[0]
     shown = [("all T4", style.VIOLET), ("all T5", style.OCHRE), ("all T4 and T5", style.PINK), None,
@@ -155,7 +157,7 @@ def rescue():
             ax.text(i, extra[item[0]] + 1.5, f"{extra[item[0]]:.0f}", ha="center", fontsize=8, color=style.INK)
     ax.axhline(INTACT, color=style.SECONDARY, lw=0.9, ls=style.REFERENCE)
     ax.text(3, INTACT + 1.5, "intact", ha="center", fontsize=7.5, color=style.SECONDARY)
-    ax.set_xticks(range(len(shown)), labels)
+    ax.set_xticks(range(len(shown)), labels, fontsize=7.8)
     ax.tick_params(axis="x", length=0)
     ax.set(title="Losing both hurts less than losing one", ylabel="steering error (degrees)", ylim=(0, 104))
 
@@ -169,8 +171,8 @@ def rescue():
         dots(ax, better[chosen], pairs.error_pair[chosen], colour, 20, zorder=3, label=name)
     ax.text(110, 22, "rescue", color=style.PINK, fontsize=8.5, ha="right")
     ax.set(title=f"All {len(pairs)} pairs of 16 harmful types", xlabel="error after losing the milder one alone",
-           ylabel="error after losing both", xlim=limits, ylim=limits)
-    ax.legend(loc="upper left", title="effects on the command", title_fontsize=7.5, handletextpad=0.1)
+           ylabel="error after losing both", xlim=limits, ylim=(limits[0], 134))
+    ax.legend(loc="upper left", title="effects on the command", title_fontsize=7.5, handletextpad=0.1, ncols=2, columnspacing=1)
 
     ax = axes[2]
     wide = data.pivot_table(index="lesion", columns="side", values="error").dropna()
@@ -229,17 +231,17 @@ def detectors():
     save(fig, "wp4_detectors")
 
 
-def speeds():
+def speeds(folder=FEMALE, name="wp4_speeds"):
     from wp4_speeds import SPEEDS, scores
-    s = scores(pd.read_csv(FEMALE / "wp4_speeds.csv")).query("rho == 1")
+    s = scores(pd.read_csv(folder / "wp4_speeds.csv")).query("rho == 1")
     order = ["swapped x3", "equal", "slow x2", "slow x3", "slow x5"]
     names = ["swapped\n(3x)", "all\nequal", "slow cells\n2x slower", "slow cells\n3x slower", "slow cells\n5x slower"]
     assert set(order) == set(SPEEDS)
     fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.3), layout="constrained", width_ratios=[1, 1.2])
     ax, rng = axes[0], np.random.default_rng(0)
     mean = 100 * s.groupby(["speeds", "family", "seed"]).selectivity.mean()
-    for i, name in enumerate(order):
-        block = mean[name]
+    for i, speed in enumerate(order):
+        block = mean[speed]
         for families, colour, label in ((("N1", "N2", "N3"), style.CONTEXT, "random wiring (N1-N3)"),
                                         (("N6", "N7"), style.OCHRE, "same cell types (N6, N7)")):
             v = block[block.index.get_level_values("family").isin(families)]
@@ -263,7 +265,7 @@ def speeds():
     ax.tick_params(axis="x", length=0)
     ax.set(title="Real wiring, one detector type at a time")
     ax.legend(loc="lower right", fontsize=7.5, handletextpad=0.1)
-    save(fig, "wp4_speeds")
+    save(fig, name)
 
 
 # ------------------------------------------------------------------- learning
@@ -282,12 +284,12 @@ def learning():
             if len(mean):
                 style.line(ax, [place[n] for n in mean.index], mean, family, zorder=5 if family == "real" else 3)
         ax.axhline(IDLE, color=style.SECONDARY, lw=0.9, ls=style.REFERENCE)
-        ax.text(len(sizes) - 0.8, IDLE + 1.5, "no steering at all", ha="right", fontsize=7.5, color=style.SECONDARY)
+        ax.text(len(sizes) - 0.8, IDLE - 1.5, "no steering at all", ha="right", va="top", fontsize=7.5, color=style.SECONDARY)
         ax.set_xticks(range(len(sizes)), [f"{n:,}" for n in sizes])
         ax.set(title=title, xlabel="examples the readout has learned from")
     axes[0].set_ylabel("steering error (degrees)")
     axes[0].set_ylim(bottom=0)
-    axes[0].legend(loc="upper right", fontsize=7)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncols=6, fontsize=7.2, columnspacing=1.2)
     save(fig, "wp4_learning")
 
 
@@ -315,7 +317,7 @@ def settings():
         ax.grid(False, axis="y")
     axes[0].set_yticks(range(4), names)
     axes[0].tick_params(axis="y", length=0)
-    axes[1].legend(loc="lower left", fontsize=7.5, handletextpad=0.2)
+    fig.legend(*axes[1].get_legend_handles_labels(), loc="outside lower center", ncols=3, handletextpad=0.2)
     save(fig, "wp4_settings")
 
 
@@ -343,14 +345,14 @@ def errors():
 # ------------------------------------------------------ memory against steering
 
 def tradeoff():
-    memory = pd.concat([pd.read_csv(FEMALE / "wp2_tradeoff.csv"), pd.read_csv(FEMALE / "wp2_memory.csv")])
+    memory = pd.concat([pd.read_csv(FEMALE / "wp2_tradeoff.csv"), pd.read_csv(FEMALE / "wp2_memory.csv")], ignore_index=True)
     memory = memory[memory.readout == "all"].groupby(memory.family.astype(str)).test_capacity.mean()
-    steps = pd.read_csv(FEMALE / "wp2_shortcuts.csv").groupby("share").error_absolute.mean()
-    tasks = pd.read_csv(FEMALE / "wp2_tasks.csv")
+    steps = pd.read_csv(FEMALE / "wp2_shortcuts.csv").groupby("share").error_relative.mean()
+    tasks = pd.read_csv(FEMALE / "wp2_tasks_relative.csv")
     other = tasks[(tasks.task == "bar") & (tasks.readout == "descending")].groupby("family").test_error.mean()
     ladder_file = FEMALE / "wp4_ladder.csv"
     if ladder_file.exists():
-        own = pd.read_csv(ladder_file).groupby("family").error_absolute.mean()
+        own = pd.read_csv(ladder_file).groupby("family").error_relative.mean()
         other = pd.concat([other, own[[f for f in own.index if f not in other.index]]])
     fig, ax = plt.subplots(figsize=(5.4, 3.7), layout="constrained")
     path = [(0.0, "real")] + [(float(f), f) for f in memory.index if f.replace(".", "").isdigit()] + [(1.0, "N2")]
@@ -358,15 +360,17 @@ def tradeoff():
     ax.plot([p[1] for p in path], [p[2] for p in path], color=style.REAL, lw=1.4, zorder=2)
     for share, x, y in path:
         dots(ax, [x], [y], style.REAL, 52 if share == 0 else 30, zorder=4)
-        ax.annotate("real wiring" if share == 0 else f"{100 * share:g}% rewired", (x, y), xytext=(5, 5), textcoords="offset points",
-                    fontsize=7.5, color=style.INK)
+        name = {0: "real wiring", 1: "all links\nrewired"}.get(share, f"{100 * share:g}%")
+        ax.annotate(name, (x, y), xytext={1: (-7, 0), 0.1: (-9, 4), 0.03: (4, 7)}.get(share, (0, 7)), textcoords="offset points", fontsize=7.5, color=style.INK,
+                    ha="right" if share == 1 else "center", va="center" if share == 1 else "bottom")
+    ax.text(16.8, 6.75, "share of links rewired", ha="center", fontsize=7.5, color=style.SECONDARY)
     for family in ("N0", "N1", "N3", "N4", "N5", "N6"):
         if family in memory.index and family in other.index:
             dots(ax, [other[family]], [memory[family]], size=30, zorder=3)
             ax.annotate(family, (other[family], memory[family]), xytext=(5, -9), textcoords="offset points", fontsize=7.5,
                         color=style.SECONDARY)
-    ax.set(title="Quick reactions or a long memory", xlabel="steering error (degrees; left is better)",
-           ylabel="memory capacity, read from all neurons")
+    ax.set(title="A few shortcuts give quick steering and cost no memory", xlabel="steering error, noise in step (degrees; left is better)",
+           ylabel="memory capacity, read from all neurons", xlim=(7, 27.5), ylim=(4.1, 6.95))
     save(fig, "wp2_tradeoff")
 
 
@@ -398,21 +402,21 @@ def flytasks():
     data, motion = pd.read_csv(FEMALE / "wp5_flytasks.csv"), pd.read_csv(FEMALE / "wp5_motion.csv")
     families = ("N1", "N2", "N3", "N4")
     fixed = data[data.family.isin(["ideal", "no control"])].set_index("family").error
-    fig, axes = plt.subplots(1, 4, figsize=(10.6, 2.9), layout="constrained")
+    fig, axes = plt.subplots(1, 4, figsize=(9.0, 2.8), layout="constrained")
     for ax, noise, title in ((axes[0], "absolute", "Chasing, fixed noise"), (axes[1], "relative", "Chasing, noise in step")):
         block = data[data.noise == noise]
         strip(ax, block, "error", families)
         ax.axhline(fixed["no control"], color=style.SECONDARY, lw=0.9, ls=style.REFERENCE)
         ax.axhline(fixed["ideal"], color=style.SECONDARY, lw=0.9, ls=style.REFERENCE)
-        ax.text(3.55, fixed["no control"] - 2, "no control", ha="right", va="top", fontsize=7.5, color=style.SECONDARY)
+        ax.text(-0.55, fixed["no control"] - 2, "no control", ha="left", va="top", fontsize=7.5, color=style.SECONDARY)
         ax.text(3.55, fixed["ideal"] - 1.5, "ideal", ha="right", va="top", fontsize=7.5, color=style.SECONDARY)
         ax.set(title=title, ylim=(0, 92))
     axes[0].set_ylabel("distance to the target (degrees)")
-    for ax, readout, title in ((axes[2], "descending", "Rotation speed, from the outputs"),
-                               (axes[3], "T4 and T5", "Rotation speed, from T4 and T5")):
+    for ax, readout, title in ((axes[2], "descending", "Rotation, from the outputs"),
+                               (axes[3], "T4 and T5", "Rotation, from T4 and T5")):
         strip(ax, motion[motion.readout == readout], "r2", families)
         ax.set(title=title, ylim=(-0.05, 1))
-    axes[2].set_ylabel("R² of the prediction")
+    axes[2].set_ylabel("R² for the speed of the stripes")
     save(fig, "wp5_flytasks")
 
 
@@ -457,7 +461,7 @@ def replication():
     panels = [("steps", "Steps from eye to outputs"), ("mirror_median", "Left and right mirror each other"),
               ("index_DNa02", "DNa02 follows the bar"), ("loom_without_detectors", "Escape answer without LPLC2, LC4")]
     fig, axes = plt.subplots(2, 4, figsize=(10.4, 4.7), layout="constrained", sharey="col")
-    for line, (folder, brain) in zip(axes, ((FEMALE, "female"), (MALE, "male"))):
+    for row, (line, (folder, brain)) in enumerate(zip(axes, ((FEMALE, "female"), (MALE, "male")))):
         data = pd.read_csv(folder / "wp4_innate.csv").query("rho == 1")
         ladder_file = folder / "wp4_ladder.csv"
         steps = pd.read_csv(ladder_file)[["family", "steps_to_outputs"]].rename(columns={"steps_to_outputs": "steps"}) if ladder_file.exists() else None
@@ -471,7 +475,7 @@ def replication():
             real = strip(ax, block, column, families)
             ax.annotate(f"real {real:.3g}" if column == "steps" else f"real {real:.2f}", (0.02, real), xycoords=("axes fraction", "data"),
                         xytext=(0, 3), textcoords="offset points", fontsize=7.5, color=style.REAL)
-            if line is axes[0]:
+            if row == 0:
                 ax.set_title(title)
         line[0].set_ylabel(f"{brain} brain", color=style.INK, fontsize=9)
     save(fig, "replication")
@@ -482,6 +486,8 @@ FIGURES = {"ladder": (ladder, [FEMALE / "wp4_ladder.csv"]),
            "rescue": (rescue, [FEMALE / "wp3_rescue.csv", FEMALE / "wp3_rescue_open_loop.csv", FEMALE / "wp3_extra.csv"]),
            "detectors": (detectors, [FEMALE / "wp4_motion.csv"]),
            "speeds": (speeds, [FEMALE / "wp4_speeds.csv"]),
+           "male_ladder": (lambda: ladder(MALE, "male_wp4_ladder"), [MALE / "wp4_ladder.csv"]),
+           "male_speeds": (lambda: speeds(MALE, "male_wp4_speeds"), [MALE / "wp4_speeds.csv"]),
            "learning": (learning, [FEMALE / "wp4_learning.csv"]),
            "settings": (settings, [FEMALE / "wp4_settings_summary.csv"]),
            "errors": (errors, [FEMALE / "wp4_errors.csv", FEMALE / "wp4_innate.csv"]),

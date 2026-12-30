@@ -2,7 +2,7 @@
 
     .venv/bin/python experiments/wp34_figures.py [name ...]      # default: all that have data
 
-shortcuts   figures/wp2_shortcuts.png: a few shortcuts repair the steering
+shortcuts   figures/wp2_shortcuts.png: a few shortcuts repair the steering, the same rewiring without shortcuts does not
 fragility   figures/wp3_fragility.png: structure against function under damage
 neurons     figures/wp3_neurons.png: how few neurons matter, and what predicts them
 innate      figures/wp4_innate.png: what the wiring does without training
@@ -44,11 +44,11 @@ def save(fig, name):
     print("wrote", path.relative_to(ROOT))
 
 
-def share_axis(ax, shares, zero):
+def share_axis(ax, shares, zero, unit="%"):
     """Log axis for shares of links or neurons, with 0 drawn at its left end."""
     ax.set_xscale("log")
     ticks = [zero] + [s for s in shares if s > 0]
-    ax.set_xticks(ticks, ["0"] + [f"{100 * s:g}%" for s in shares if s > 0])
+    ax.set_xticks(ticks, ["0"] + [f"{100 * s:g}{unit}" for s in shares if s > 0])
     ax.minorticks_off()
 
 
@@ -73,30 +73,46 @@ def strip(ax, data, column, families=FAMILIES, seed=0):
 # ------------------------------------------------------------- shortcuts
 
 def shortcuts():
-    data = pd.read_csv(RESULTS / "wp2_shortcuts.csv").groupby("share").mean()
+    """Rewiring that may create shortcuts, the control that may not (wp2_layers.py), and what else is lost."""
+    rows = pd.read_csv(RESULTS / "wp2_shortcuts.csv")
+    data = rows.groupby("share").mean()
     zero = data.index[1] / 4
-    x = np.where(data.index == 0, zero, data.index)
-    fig, axes = plt.subplots(1, 2, figsize=(7.4, 2.9), layout="constrained")
-    ax = axes[0]
-    ax.plot(x, data.error_absolute, color=style.REAL, marker="o", ms=4, mec="white", mew=0.6,
-            label="fixed readout noise")
-    ax.plot(x, data.error_relative, color=style.REAL, ls=style.DASH, marker="o", ms=4, mec="white", mew=0.6,
-            label="noise in step with the signal")
-    ax.legend(loc="upper right")
-    ax.axhline(9.7, color=style.SECONDARY, lw=0.9, ls=style.REFERENCE)
-    ax.text(x[-1], 7.6, "ideal controller", color=style.SECONDARY, fontsize=7.5, ha="right", va="top")
-    ax.set(title="Steering gets better", ylabel="mean |angle| of the bar (degrees)", ylim=(0, 62))
-    ax = axes[1]
+    place = lambda shares: np.where(shares == 0, zero, shares)  # noqa: E731
+    x = place(data.index)
+    control = pd.read_csv(RESULTS / "wp2_layers.csv") if (RESULTS / "wp2_layers.csv").exists() else None
+    fig, axes = plt.subplots(1, 3, figsize=(9.0, 3.1), layout="constrained", width_ratios=[1.1, 1.1, 1])
+    for ax, column, title, top in ((axes[0], "error_relative", "Steering, noise in step with the signal", 31),
+                                   (axes[1], "error_absolute", "Steering, fixed noise", 66)):
+        if control is not None:
+            y = control.groupby("share")[column]
+            ax.plot(place(y.mean().index), y.mean(), color=style.OCHRE, marker="o", ms=4, mec="white", mew=0.6,
+                    label="rewired, but no shortcut from the eye")
+            ax.vlines(place(y.mean().index), y.min(), y.max(), color=style.OCHRE, lw=1, alpha=0.6)
+        y = rows.groupby("share")[column]
+        ax.plot(x, y.mean(), color=style.REAL, marker="o", ms=4, mec="white", mew=0.6, label="rewired anywhere")
+        ax.vlines(x, y.min(), y.max(), color=style.REAL, lw=1, alpha=0.6)
+        ax.axhline(9.7, color=style.SECONDARY, lw=0.9, ls=style.REFERENCE)
+        ax.text(x[-1], 9.7 - 0.02 * top, "ideal controller", color=style.SECONDARY, fontsize=7.5, ha="right", va="top")
+        ax.set(title=title, ylim=(0, top))
+    axes[0].set_ylabel("mean |angle| of the bar (degrees)")
+    if not MALE and (RESULTS / "wp2_repeats.csv").exists():  # the first run of the real network was unlucky
+        fresh = pd.read_csv(RESULTS / "wp2_repeats.csv").query("task == 'bar' and noise == 'absolute'").score
+        axes[1].errorbar([zero * 1.25], [fresh.mean()], yerr=[[fresh.mean() - fresh.min()], [fresh.max() - fresh.mean()]], fmt="o", ms=6,
+                         mfc="white", mec=style.REAL, mew=1.4, ecolor=style.REAL, elinewidth=1, zorder=5)
+        axes[1].annotate("real brain,\n8 fresh runs", (zero * 1.25, fresh.min()), xytext=(2, -5), textcoords="offset points", fontsize=7.5,
+                         color=style.SECONDARY, va="top")
+    axes[0].legend(loc="upper right" if control is None else "lower left", bbox_to_anchor=None if control is None else (0.0, 0.05), fontsize=7.5)
+    ax = axes[2]
     curves = {"mean_length_um": ("short wires", style.OCHRE), "clustering": ("local clusters", style.VIOLET),
               "steps_to_outputs": ("long routes, eye to outputs", style.PINK)}
     for column, (label, colour) in curves.items():
         y = (data[column] - data[column].iloc[-1]) / (data[column].iloc[0] - data[column].iloc[-1])
         ax.plot(x, 100 * y, color=colour, marker="o", ms=4, mec="white", mew=0.6, label=label)
-    ax.set(title="Only the long routes are lost early", ylabel="% of the real value left", ylim=(-4, 106))
+    ax.set(title="Rewired anywhere: what is lost", ylabel="% of the real value left", ylim=(-4, 106))
     ax.legend(loc="lower left")
     for ax in axes:
-        share_axis(ax, data.index, zero)
-        ax.set_xlabel("share of links rewired at random")
+        share_axis(ax, data.index, zero, unit="")
+        ax.set_xlabel("links rewired at random (%)")
     save(fig, "wp2_shortcuts")
 
 
@@ -108,9 +124,9 @@ LESIONS = {"random": ("random neurons", style.CONTEXT), "degree": ("hubs (most l
 
 
 def real_lesions():
-    """Group lesions of the real brain; the random ones include the 20 extra draws of wp3_extra.csv."""
+    """Group lesions of the real brain; the random ones include the extra draws of wp3_extra.csv and wp3_draws.csv."""
     lesions = pd.read_csv(RESULTS / "wp3_lesions.csv").query("family == 'real'")
-    extra = pd.read_csv(RESULTS / "wp3_extra.csv")
+    extra = pd.concat([pd.read_csv(RESULTS / f) for f in ("wp3_extra.csv", "wp3_draws.csv") if (RESULTS / f).exists()], ignore_index=True)
     percent = extra.lesion.str.extract(r"^random ([\d.]+)%$")[0].astype(float)
     extra = pd.DataFrame({"strategy": "random", "size": (percent / 100).round(6), "acute": extra.error})
     return pd.concat([lesions, extra[percent.notna()]], ignore_index=True)
@@ -198,7 +214,7 @@ def innate():
               ("index_DNa02", "DNa02 follows the bar's side", "correlation with the ideal turn"),
               ("loom_without_detectors", "Escape route: silence LPLC2 and LC4", "giant fibre's answer that is left")]
     families = [f for f in FAMILIES if f in set(data.family)]
-    fig, axes = plt.subplots(1, 3, figsize=(9.6, 2.9), layout="constrained")
+    fig, axes = plt.subplots(1, 3, figsize=(8.6, 2.9), layout="constrained")
     for ax, (column, title, label) in zip(axes, panels):
         real = strip(ax, data, column, families)
         ax.set(title=title, ylabel=label)
@@ -265,7 +281,7 @@ def resilience():
 
 def escape():
     """LC4 cells by viewing direction, and their synapses onto a forward and a rearward escape neuron."""
-    fig, axes = plt.subplots(1, 3, figsize=(10.2, 3.1), layout="constrained", width_ratios=[1, 1, 1.15])
+    fig, axes = plt.subplots(1, 3, figsize=(9.0, 3.1), layout="constrained", width_ratios=[1, 1, 1.15])
     wanted = (("DNp02", style.VIOLET), ("DNp11", style.OCHRE))
     for ax, folder, title in ((axes[0], ROOT / "results", "Female brain"), (axes[1], ROOT / "results" / "male", "Male brain")):
         cells = pd.read_csv(folder / "wp4_lc4.csv").dropna(subset="azimuth")
@@ -276,26 +292,26 @@ def escape():
             middle = groups[["azimuth", name]].mean()
             ax.plot(middle.azimuth, middle[name], color=colour, lw=2.2, marker="o", ms=5, mec="white", mew=0.8,
                     label=f"onto {name} (r = {r:+.2f})")
-        ax.set(title=title, xlabel="where the LC4 cell looks (degrees; 0 = ahead)", xlim=(-8, 148))
+        ax.set(title=title, xlabel="where the LC4 cell looks (0° = ahead)", xlim=(-8, 148))
         ax.set_xticks([0, 45, 90, 135])
         ax.legend(loc="upper center", fontsize=7.5)
         ax.set_ylim(top=ax.get_ylim()[1] * 1.22, bottom=0)
     axes[0].set_ylabel("synapses from this cell")
     ax = axes[2]
     names = ("DNp02", "DNp04", "DNp01", "DNp11")
-    crowd = pd.read_csv(ROOT / "results" / "wp4_direction.csv").query("rho == 1")
     from wp4_biology import front_rear  # imported late: it loads the whole model code
-    crowd = front_rear(crowd)
-    male = ROOT / "results" / "male" / "wp4_direction.csv"
     rng = np.random.default_rng(0)
-    for i, name in enumerate(names):
-        nulls = crowd.drop("real")[name]
-        ax.scatter(i + rng.uniform(-0.2, 0.2, len(nulls)), nulls, s=11, color=style.CONTEXT, linewidths=0, alpha=0.7,
-                   label="random networks" if i == 0 else None)
-    ax.plot(range(4), crowd.loc["real"][list(names)].iloc[0], "o", ms=8, color=style.REAL, mec="white", label="female", zorder=5)
-    if male.exists():
-        own = front_rear(pd.read_csv(male).query("rho == 1 and family == 'real'"))
-        ax.plot(range(4), own[list(names)].iloc[0], "D", ms=7, color=style.REAL, mfc="white", mew=1.6, label="male", zorder=5)
+    for shift, brain, folder, marker in ((-0.2, "female", ROOT / "results", "o"), (0.2, "male", ROOT / "results" / "male", "D")):
+        if not (folder / "wp4_direction.csv").exists():
+            continue
+        score = front_rear(pd.read_csv(folder / "wp4_direction.csv").query("rho == 1"))
+        for i, name in enumerate(names):
+            nulls = score.drop("real")[name]
+            ax.scatter(i + shift + rng.uniform(-0.13, 0.13, len(nulls)), nulls, s=9, color=style.CONTEXT, marker=marker, linewidths=0, alpha=0.6,
+                       label="their shuffled copies" if i == 0 and brain == "male" else None)
+        ax.plot(np.arange(4) + shift, score.loc["real"][list(names)].iloc[0], marker, ms=7.5 if marker == "o" else 6.5, color=style.REAL,
+                mfc=style.REAL if marker == "o" else "white", mec="white" if marker == "o" else style.REAL, mew=0.8 if marker == "o" else 1.6,
+                label=brain, zorder=5)
     ax.axhline(0, color=style.AXIS, lw=0.8)
     ax.set_xticks(range(4), names)
     ax.set(title="Simulated: threat from the front or behind?", ylabel="front (+1) or behind (-1)", ylim=(-1.05, 1.45), xlim=(-0.5, 3.5))
