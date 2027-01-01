@@ -72,10 +72,17 @@ def main():
     print(f"descending neurons in subnetwork: {len(outputs)}; "
           f"eye inputs: {len(eye.index)}")
 
-    figure, axis = plt.subplots(figsize=(9, 4))
-    axis.scatter(eye.az, eye.el, s=2, c=np.where(sub.nodes.side.iloc[eye.index] == "right", "C0", "C1"))
-    axis.set(xlabel="azimuth (deg, + = right)", ylabel="elevation (deg)",
-             title="Viewing direction of each L1-L3 input (blue: right eye)")
+    figure, axis = plt.subplots(figsize=(9, 4.4))
+    right = (sub.nodes.side.iloc[eye.index] == "right").to_numpy()
+    for mask, colour, name in ((~right, "C1", "Left eye"), (right, "C0", "Right eye")):
+        axis.scatter(eye.az[mask], eye.el[mask], s=4, c=colour, label=name)
+    axis.axvline(0, color="0.5", lw=1, ls="--", zorder=0)
+    axis.set(xlabel="Left  \u2190  horizontal viewing direction (0\u00b0 = straight ahead)  \u2192  Right",
+             ylabel="Down  \u2190  vertical direction  \u2192  Up",
+             title="Where each eye cell (L1, L2, L3) looks")
+    axis.xaxis.set_major_formatter("{x:.0f}\u00b0")
+    axis.yaxis.set_major_formatter("{x:.0f}\u00b0")
+    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, frameon=False, markerscale=3)
     figure.tight_layout()
     figure.savefig(ROOT / "figures" / "eye_map.png", dpi=150)
 
