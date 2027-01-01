@@ -385,7 +385,7 @@ def senses():
         ax.plot([row.N2, row.real], [i, i], color=style.GRID, lw=3, zorder=1, solid_capstyle="round")
     for family, colour, label in (("N2", style.CONTEXT, "same degrees (N2)"), ("N3", style.N3, "same region pairs (N3)"),
                                   ("real", style.REAL, "real wiring")):
-        dots(ax, steps[family], range(len(steps)), colour, 44, label=label, zorder=3)
+        dots(ax, steps[family], range(len(steps)), colour, 100 if family == "N3" else 44, label=label, zorder=3)
     ax.set_yticks(range(len(steps)), [f"{s} ({count[s]:,})" for s in steps.index])
     ax.tick_params(axis="y", length=0)
     ax.grid(axis="x")
@@ -437,9 +437,9 @@ def twobrains():
            title=f"{len(types):,} cell types, same numbers (r = {r:.2f})")
     ax = axes[1]
     column = "similarity of a type's inputs (median cosine)"
-    rows = [("two halves of\nthe female", summary[column]["left against right, female"], style.CONTEXT),
-            ("two halves of\nthe male", summary[column]["left against right, male"], style.CONTEXT),
-            ("female\nagainst male", summary[column][["female against male, left halves", "female against male, right halves"]].mean(), style.VIOLET),
+    rows = [("halves of\nfemale", summary[column]["left against right, female"], style.CONTEXT),
+            ("halves of\nmale", summary[column]["left against right, male"], style.CONTEXT),
+            ("female\nvs male", summary[column][["female against male, left halves", "female against male, right halves"]].mean(), style.VIOLET),
             ("names\nshuffled", summary[column]["chance: female, senders shuffled"], style.CONTEXT)]
     for i, (_, value, colour) in enumerate(rows):
         ax.bar(i, value, width=0.66, color=colour)
@@ -450,10 +450,11 @@ def twobrains():
     if ready:
         ax = axes[2]
         d = types.dropna(subset=["effect_female", "effect_male"])
+        everything = d[(d.effect_female > 0) & (d.effect_male > 0)]  # as in wp4_twobrains.py; the dots leave out tiny effects
         d = d[(d.effect_female > 1e-6) & (d.effect_male > 1e-6)]
         ax.scatter(d.effect_female, d.effect_male, s=5, color=style.VIOLET, alpha=0.25, lw=0)
         ax.set(xscale="log", yscale="log", xlabel="effect in the female", ylabel="effect in the male",
-               title=f"Importance for steering (rank r = {d.effect_female.corr(d.effect_male, 'spearman'):.2f})")
+               title=f"Importance for steering (rank r = {everything.effect_female.corr(everything.effect_male, 'spearman'):.2f})")
     save(fig, "wp4_twobrains")
 
 

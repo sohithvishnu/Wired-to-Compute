@@ -37,7 +37,7 @@ table{border-collapse:collapse;margin-top:8px}td,th{border-bottom:1px solid var(
 <div id="readout" class="mute">Hover over the chart to read values.</div>
 <h2 style="margin-top:22px">Average error over all episodes (lower is better)</h2>
 <table id="table"></table>
-<p class="mute"><b>Preliminary.</b> One shuffled sample, one noise level (0.00001). With no noise the real brain scores 18°, with noise 0.001 it scores 55°. The shuffled brain (N1) keeps every neuron's number of connections but changes who they connect to. These are recordings of our simulation, not a live model.</p>
+<p class="mute">One shuffled network, readout noise of 10% of the signal, 40 test episodes of the first run. The shuffled brain (N1) keeps every neuron's number of connections but changes who they connect to. These are recordings of our simulation, not a live model.</p>
 <script>
 const D = /*DATA*/;
 const names = Object.keys(D.tracks);

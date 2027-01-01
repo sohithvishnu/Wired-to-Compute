@@ -188,7 +188,7 @@ def neurons():
         ax.annotate(f"{100 * s:g}% carry {y:.0f}%", (100 * s, y), xytext=(6, -5),
                     textcoords="offset points", fontsize=8, va="top")
     ax.set(title="A few neurons carry almost everything", xlabel="% of neurons, most important first",
-           ylabel="% of the total effect", ylim=(0, 104), xlim=(0.001, 300))
+           ylabel="% of the total squared effect", ylim=(0, 104), xlim=(0.001, 300))
     ax.set_xticks([0.001, 0.01, 0.1, 1, 10, 100], ["0.001", "0.01", "0.1", "1", "10", "100"])
     ax = axes[1]
     r = pd.Series({label: row[f"spearman_{m}"] for m, label in MEASURES.items()}).sort_values()
@@ -239,7 +239,7 @@ def tuning():
         ax.axhline(0, color=style.AXIS, lw=0.8)
         ax.set(title=title, xlabel="where the bar stands (degrees, right is positive)", ylim=(-1.1, 1.1))
         ax.set_xticks([-120, -60, 0, 60, 120])
-    axes[0].set_ylabel("activity (share of its largest)")
+    axes[0].set_ylabel("activity (share of the largest)")
     axes[0].legend(loc="lower left")
     save(fig, "wp4_tuning")
 

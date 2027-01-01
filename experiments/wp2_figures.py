@@ -90,7 +90,7 @@ def tasks(noise=""):
     fig.supylabel("Performance (0 = no control, 1 = ideal controller)", fontsize=8.5,
                   color=style.SECONDARY, x=0.0)
     handles = [
-        (Line2D([], [], color=style.REAL, lw=1.6), "real network"),
+        (Line2D([], [], color=style.REAL, lw=1.6), "real network (first run)"),
         (Patch(color=style.REAL, alpha=0.13, lw=0), "its 95% interval (test episodes)"),
         (Line2D([], [], ls="", marker="o", ms=4.5, color=style.CONTEXT, markeredgecolor="white"),
          f"null networks ({nulls} per family; bar = mean)"),

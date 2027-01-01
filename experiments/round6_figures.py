@@ -167,7 +167,7 @@ def plan():
     ax.axhline(0, color=style.AXIS, lw=0.8)
     ax.set_xticks(x, names)
     ax.tick_params(axis="x", length=0)
-    ax.set(title="Which abilities a brain drawn from the plan has", ylabel="% of the real brain's value", ylim=(-62, 125),
+    ax.set(title="What is left after shuffling within the plan", ylabel="% of the real brain's value", ylim=(-62, 125),
            xlabel="groups of cells on each side")
     ax.legend(loc="lower right")
     save(fig, "wp4_plan")
@@ -194,7 +194,7 @@ def transfer():
             ax.plot([0, 1], [means[0], means[1]], color=colour, lw=1.8, zorder=3, label=f"built with {cells}")
             real = data[data.family == "real"][column].iloc[0]
             ax.scatter([own + (-0.17 if own == 0 else 0.17)], [real], s=46, marker=marker, facecolors="white", edgecolors=style.REAL,
-                       linewidths=1.6, zorder=5, label=f"the real {cells.split()[0]} brain")
+                       linewidths=1.6, zorder=5, label=f"real {cells.split()[0]} brain (shared types)")
             chance = data[data.family == "N1"][column].mean()
             ax.plot([-0.3, 1.3], [chance] * 2, color=style.CONTEXT, lw=1.0, ls=style.REFERENCE, zorder=1,
                     label="random partners (N1)" if own == 0 else None)
@@ -202,9 +202,9 @@ def transfer():
         ax.tick_params(axis="x", length=0)
         ax.set(title=title, ylabel=label, xlim=(-0.35, 1.35), ylim=limits)
     handles, labels = axes[0].get_legend_handles_labels()
-    order = [labels.index(k) for k in ("built with female cells", "built with male cells", "the real female brain", "the real male brain",
-                                          "random partners (N1)")]
-    fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="outside lower center", ncols=5, columnspacing=1.3)
+    order = [labels.index(k) for k in ("built with female cells", "built with male cells", "real female brain (shared types)",
+                                          "real male brain (shared types)", "random partners (N1)")]
+    fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="outside lower center", ncols=3, columnspacing=1.6)
     save(fig, "wp4_transfer")
 
 
@@ -287,7 +287,7 @@ def mirror():
 def swap():
     data = pd.read_csv(FEMALE / "wp4_transplant_second.csv")
     fig, axes = plt.subplots(1, 2, figsize=(8.8, 3.4), layout="constrained", sharey=True)
-    names = ["its own readout", "moved across its midline", "from the other brain", "... into a brain drawn from the plan (N6)",
+    names = ["its own readout", "moved across its midline", "from the other brain", "... into wiring shuffled within the plan (N6)",
              "... into random wiring (N1)", "... cell names shuffled", "... left and right exchanged"]
     rng = np.random.default_rng(0)
     for ax, brain in zip(axes, ("female", "male")):
@@ -327,7 +327,7 @@ FINDINGS = (  # column, name, does the real brain lie above (+1) or below (-1) t
     ("escape_left_over", "private escape route (% left)", -1, "{:.0%}"),
     ("lc4_gradient", "map of the view on escape cells", 1, "{:.2f}"),
     ("DNa02", "DNa02 follows the bar", 1, "{:+.2f}"),
-    ("motion", "motion detectors, preference (%)", 1, "{:+.1f}"),
+    ("motion", "motion detectors, preference (%)", 1, "{:+.2f}"),
 )
 CHANGES = ((FEMALE, "female\nbrain"), (MALE, "male\nbrain"), (FEMALE / "threshold_10", "links of 10+\nsynapses"),
            (FEMALE / "glutamate_excitatory", "glutamate\nexcites"), (FEMALE / "eye_10", "blurred\neye (10°)"), (FEMALE / "eye_2.5", "sharp\neye (2.5°)"))
@@ -375,10 +375,14 @@ def robustness():
         ax.add_patch(plt.Rectangle((x - 0.48, y - 0.45), 0.96, 0.9, color="#cfe0f7" if low > 0.5 else "#f1f1ef", lw=0))
         ax.text(x, y, f"{100 * low:.0f}%" if round(low, 2) == round(high, 2) else f"{100 * low:.0f}–{100 * high:.0f}%", ha="center", va="center", fontsize=9.5,
                 fontweight="bold", color=style.INK)
+    intact = pd.read_csv(FEMALE / "wp4_ladder.csv").query("family in @RANDOM")
     for name, column, form in (("the way from the eye is longer", "steps", "{:.1f}"), ("left and right mirror each other", "mirror", "{:.2f}"),
                                ("private escape route (% left)", "escape_left_over", "{:.0%}"), ("DNa02 follows the bar", "DNa02", "{:+.2f}")):
         y = names.index(name)
-        ax.add_patch(plt.Rectangle((x + 1 - 0.48, y - 0.45), 0.96, 0.9, color="#cfe0f7", lw=0))
+        source, _, side, _ = FINDINGS[y]
+        crowd = intact[source]
+        holds = lost[column].mean() > crowd.max() if side > 0 else lost[column].mean() < crowd.min()
+        ax.add_patch(plt.Rectangle((x + 1 - 0.48, y - 0.45), 0.96, 0.9, color="#cfe0f7" if holds else "#f1f1ef", lw=0))
         ax.text(x + 1, y - 0.13, form.format(lost[column].mean()), ha="center", va="center", fontsize=9.5, fontweight="bold", color=style.INK)
         ax.text(x + 1, y + 0.24, f"{form.format(lost[column].min())} to {form.format(lost[column].max())}", ha="center", va="center", fontsize=6.8,
                 color=style.SECONDARY)
@@ -389,8 +393,10 @@ def robustness():
         ax.text(-0.6, y, name, ha="right", va="center", fontsize=8.6, color=style.INK)
     ax.set(xlim=(-3.4, x + 1.55), ylim=(len(names) - 0.1, -1.55))
     ax.axis("off")
-    ax.text(-3.35, len(names) - 0.28, "Bold: the real brain. Small: lowest and highest of all N1, N2 and N3 networks (last column: of five repeats). Blue: the real\n"
-            "brain lies outside that range. 80 random settings: share of settings in which the finding holds against N1 and N3. Empty: not measured.",
+    ax.text(-3.35, len(names) - 0.28, "Large: the real brain. Small: lowest and highest of all N1, N2 and N3 networks. Blue and bold: the real brain lies outside that range.\n"
+            "Mirror row: own minus wrong partners for female, male and glutamate; own partners only in the other columns.\n"
+            "80 random settings: share of settings in which the finding holds (range over N1 and N3 and two ways to match strength); blue: in most of them.\n"
+            "20% lost: mean and range of five repeats; blue: the mean lies outside the range of the undamaged random networks. Empty: not measured.",
             fontsize=7.2, color=style.SECONDARY, va="top")
     save(fig, "robustness")
 

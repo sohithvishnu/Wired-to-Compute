@@ -2,11 +2,14 @@
 
     .venv/bin/python experiments/visuals.py [findings|animation|html|pong_animation]
 
-The animations are preliminary: one sample per shuffle, one noise level.
+The replays show the real brain and one shuffled copy (N1, seed 0) at the settings of the
+main runs: relative readout noise, and the recurrent strength each network chose in
+results/wp2_tasks_relative.csv. Every replay is checked against the score stored there.
 """
 
 import json
 import sys
+from functools import lru_cache
 
 import matplotlib
 matplotlib.use("Agg")
@@ -18,10 +21,10 @@ from matplotlib.animation import FuncAnimation, PillowWriter
 import wp2
 from wp2 import ROOT, TASKS, bar
 from tasks import pong
+from wp2_relative import relative_noise
 
 REAL, N1, N3, GREY, INK = "#2a78d6", "#eb6834", "#1baf7a", "#8a8a86", "#222222"
 FIG = ROOT / "figures"
-NOISE = 1e-5
 plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False,
                      "font.size": 10, "text.color": INK})
 
@@ -62,10 +65,28 @@ def findings():
     figure.savefig(FIG / "findings.png", dpi=170)
 
 
+def trained(task, family):
+    """Readout and brain of one network as in the main runs, and its stored test score."""
+    _, eye, outputs = wp2.setup()
+    alone = family == "eye_only"
+    table = pd.read_csv(ROOT / "results" / "wp2_tasks_relative.csv")
+    row = table[(table.task == task.name) & (table.family == family) & (table.seed == 0)
+                & (table.readout == ("eye" if alone else "descending"))].iloc[0]
+    w, features, rho = None if alone else wp2.weights(family, 0), eye.index if alone else outputs, row.rho
+    wp2.NOISE = relative_noise(task, w, features, rho, alone)
+    _, _, readout, brain = wp2.fit_and_validate(task, w, features, rho, from_input=alone)
+    return readout, brain(task.test[0], wp2.SEEDS["test_brain"]), row.test_score
+
+
+def check(name, score, stored, tolerance):
+    print(f"{name}: {score:.4f}, stored {stored:.4f}", flush=True)
+    assert abs(score - stored) < tolerance, "the replay does not match the main run"
+
+
+@lru_cache(maxsize=1)
 def trajectories():
     """Bar angle over one test episode for each controller."""
-    net, eye, outputs = wp2.setup()
-    wp2.NOISE = NOISE
+    _, eye, _ = wp2.setup()
     spec = TASKS["bar"].episodes("test")
     start, velocity = spec["start"], spec["velocity"]
 
@@ -80,11 +101,9 @@ def trajectories():
 
     tracks = {"Perfect controller": run(lambda s, a: bar.ideal(a), None)}
     for name, family in (("Shuffled brain (N1)", "N1"), ("Real fly brain", "real")):
-        w = wp2.normalise((net if family == "real" else wp2.sample(net, family, 0)).matrix())
-        tried = [(*wp2.fit_and_validate(TASKS["bar"], w, outputs, rho), rho) for rho in (0.25, 0.5, 1, 2, 3)]
-        _, _, readout, brain, rho = min(tried, key=lambda t: t[0])
-        tracks[name] = run(lambda s, a: readout.predict(s), brain(len(start), 4))
-        print(name, "rho", rho, "mean error", np.abs(tracks[name]).mean(), flush=True)
+        readout, brain, stored = trained(TASKS["bar"], family)
+        tracks[name] = run(lambda s, a: readout.predict(s), brain)
+        check(f"bar, {name}", np.abs(tracks[name]).mean(), stored, 1.0)
     tracks["No steering"] = run(lambda s, a: np.zeros(len(a)), None)
     return tracks
 
@@ -110,8 +129,8 @@ def animation():
         axis.set_title(f"{name}\naverage error {means[name]:.0f}°", color=INK, pad=16)
         needles.append(axis.plot([], [], color=colour, linewidth=7, solid_capstyle="round")[0])
     figure.suptitle("Steering test: keep the bar in front of the fly", fontweight="bold")
-    figure.text(0.5, 0.03, "One typical episode. Preliminary: one shuffle sample, one noise "
-                "level. Averages are over 40 episodes.", ha="center", color=GREY)
+    figure.text(0.5, 0.03, "One typical episode. One shuffled network (N1). "
+                "Averages are over the 40 test episodes of the first run.", ha="center", color=GREY)
     figure.subplots_adjust(top=0.72, bottom=0.13, left=0.05, right=0.95, wspace=0.8)
 
     def draw(t):
@@ -141,8 +160,6 @@ def html():
 
 # ------------------------------------------------------------------ Pong
 
-# Best rho per network and level from the first sweep (9 Dec, one N1 sample).
-PONG_RHO = {("real", False): 2, ("N1", False): 0.5, ("real", True): 0.5, ("N1", True): 0.5}
 EYE = "#6b4fbb"
 
 
@@ -164,17 +181,12 @@ def pong_play(task, brain, policy):
 
 def pong_games(hidden):
     task = TASKS["pong_hidden" if hidden else "pong"]
-    net, eye, outputs = wp2.setup()
     games = {"Perfect controller": pong_play(task, None, pong.ideal_policy)}
-    _, _, readout, brain = wp2.fit_and_validate(task, None, eye.index, 0, from_input=True)
-    games["Eye only (no brain)"] = pong_play(
-        task, brain(task.test[0], wp2.SEEDS["test_brain"]), lambda s, g: readout.predict(s))
-    for name, family in (("Shuffled brain (N1)", "N1"), ("Real fly brain", "real")):
-        rho = PONG_RHO[(family, hidden)]
-        _, _, readout, brain = wp2.fit_and_validate(task, wp2.weights(family, 0), outputs, rho)
-        games[name] = pong_play(task, brain(task.test[0], wp2.SEEDS["test_brain"]),
-                                lambda s, g: readout.predict(s))
-        print("pong", "hidden" if hidden else "visible", name, "rho", rho, flush=True)
+    for name, family in (("Eye only (no brain)", "eye_only"), ("Shuffled brain (N1)", "N1"), ("Real fly brain", "real")):
+        readout, brain, stored = trained(task, family)
+        games[name] = g = pong_play(task, brain, lambda s, _: readout.predict(s))
+        returned, missed = g["returned"][-1], g["missed"][-1]
+        check(f"{task.name}, {name}", (returned / np.maximum(returned + missed, 1)).mean(), stored, 0.04)
     games["No steering"] = pong_play(task, None, lambda s, g: 0.0)
     return games
 
@@ -219,8 +231,8 @@ def pong_animation():
                           fontweight="bold")
     figure.suptitle("Pong: move the paddle to return the ball", fontweight="bold")
     figure.text(0.5, 0.015, "One typical episode, the same balls for every controller. "
-                "Preliminary: one shuffle sample, rho from a first sweep. "
-                "Averages are over 40 episodes.", ha="center", color=GREY)
+                "One shuffled network (N1). "
+                "Averages are over the 40 test episodes of the first run.", ha="center", color=GREY)
     figure.subplots_adjust(top=0.86, bottom=0.06, left=0.05, right=0.99, wspace=0.08, hspace=0.3)
 
     def draw(t):
